@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds & caches
+.next/
+dist/
+out/
+coverage/
+*.tsbuildinfo
+.vercel/
+
+# Environment & secrets (NEVER commit secrets)
+.env
+.env.*
+!.env.example
+
+# Sensitive / raw / large GIS files (kept locally, NOT pushed publicly)
+backup_raw/
+data/*.gpkg
+docs/
+*.qgz
+*.qmd
+exports/*.pdf
+seed_data/*.json
+!seed_data/.gitkeep
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

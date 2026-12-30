@@ -1,0 +1,94 @@
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { Toaster } from 'sonner';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
+import { Skeleton } from '@/components/ui/primitives';
+import { setUnauthorizedHandler } from '@/lib/axios';
+import { queryClient } from '@/lib/queryClient';
+
+const LoginPage = lazy(() =>
+  import('@/features/auth/components/LoginPage').then((m) => ({ default: m.LoginPage })),
+);
+const DashboardPage = lazy(() =>
+  import('@/features/dashboard/components/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+);
+const InteractiveMapPage = lazy(() =>
+  import('@/features/map/components/InteractiveMapPage').then((m) => ({
+    default: m.InteractiveMapPage,
+  })),
+);
+const TargetsPage = lazy(() =>
+  import('@/features/targets/components/TargetsPage').then((m) => ({ default: m.TargetsPage })),
+);
+const TargetDetailPage = lazy(() =>
+  import('@/features/targets/components/TargetDetailPage').then((m) => ({
+    default: m.TargetDetailPage,
+  })),
+);
+const EventsPage = lazy(() =>
+  import('@/features/events/components/EventsPage').then((m) => ({ default: m.EventsPage })),
+);
+const TracksPage = lazy(() =>
+  import('@/features/tracks/components/TracksPage').then((m) => ({ default: m.TracksPage })),
+);
+const CellsPage = lazy(() =>
+  import('@/features/cells/components/CellsPage').then((m) => ({ default: m.CellsPage })),
+);
+const QaIssuesPage = lazy(() =>
+  import('@/features/qa/components/QaIssuesPage').then((m) => ({ default: m.QaIssuesPage })),
+);
+const ReportsPage = lazy(() =>
+  import('@/features/reports/components/ReportsPage').then((m) => ({ default: m.ReportsPage })),
+);
+
+function AppRoutes() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      navigate('/login', { replace: true });
+    });
+  }, [navigate]);
+
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6">
+          <Skeleton className="h-96 w-full" />
+        </div>
+      }
+    >
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<DashboardPage />} />
+            <Route path="/map" element={<InteractiveMapPage />} />
+            <Route path="/targets" element={<TargetsPage />} />
+            <Route path="/targets/:id" element={<TargetDetailPage />} />
+            <Route path="/events" element={<EventsPage />} />
+            <Route path="/tracks" element={<TracksPage />} />
+            <Route path="/cells" element={<CellsPage />} />
+            <Route path="/qa" element={<QaIssuesPage />} />
+            <Route path="/reports" element={<ReportsPage />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
+export function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AppRoutes />
+        <Toaster position="top-center" richColors dir="rtl" />
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}
+export default App;

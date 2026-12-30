@@ -1,0 +1,97 @@
+import fs from 'fs';
+import path from 'path';
+import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
+import { connectDB } from '../src/configs/db';
+import {
+  CellZoneModel,
+  ContextCountryModel,
+  EventPersonLinkModel,
+  GovernorateModel,
+  TrackPersonLinkModel,
+} from '../src/models/GISExtras';
+import { EventModel } from '../src/models/Event';
+import { TargetModel } from '../src/models/Target';
+import { TrackModel } from '../src/models/Track';
+import { UserModel } from '../src/models/User';
+
+const SEED_DIR = path.resolve(__dirname, '../../seed_data');
+
+function readJson<T>(file: string): T {
+  const full = path.join(SEED_DIR, file);
+  return JSON.parse(fs.readFileSync(full, 'utf-8')) as T;
+}
+
+async function run() {
+  if (!process.env.MONGODB_URI) {
+    console.error('❌ MONGODB_URI is not set. Add it to backend/.env.local before running seed.');
+    process.exit(1);
+  }
+
+  console.log('Connecting to MongoDB...');
+  await connectDB();
+
+  const targets = readJson<Array<Record<string, unknown>>>('targets.json');
+  const events = readJson<Array<Record<string, unknown>>>('events.json');
+  const tracks = readJson<Array<Record<string, unknown>>>('tracks.json');
+  const cellZones = readJson<Array<Record<string, unknown>>>('cell_zones.json');
+  const eventLinks = readJson<Array<Record<string, unknown>>>('event_person_links.json');
+  const trackLinks = readJson<Array<Record<string, unknown>>>('track_person_links.json');
+  const governorates = readJson<Array<Record<string, unknown>>>('syria_governorates.json');
+  const countries = readJson<Array<Record<string, unknown>>>('context_countries.json');
+
+  await Promise.all([
+    TargetModel.deleteMany({}),
+    EventModel.deleteMany({}),
+    TrackModel.deleteMany({}),
+    CellZoneModel.deleteMany({}),
+    EventPersonLinkModel.deleteMany({}),
+    TrackPersonLinkModel.deleteMany({}),
+    GovernorateModel.deleteMany({}),
+    ContextCountryModel.deleteMany({}),
+  ]);
+
+  await TargetModel.insertMany(
+    targets.map((t) => ({
+      ...t,
+      location: { type: 'Point', coordinates: [Number(t.geom_lng ?? t.longitude), Number(t.geom_lat ?? t.latitude)] },
+    })),
+  );
+  await EventModel.insertMany(
+    events.map((e) => ({
+      ...e,
+      location: { type: 'Point', coordinates: [Number(e.geom_lng), Number(e.geom_lat)] },
+    })),
+  );
+  await TrackModel.insertMany(tracks);
+  await CellZoneModel.insertMany(cellZones);
+  await EventPersonLinkModel.insertMany(eventLinks);
+  await TrackPersonLinkModel.insertMany(trackLinks);
+  await GovernorateModel.insertMany(governorates);
+  await ContextCountryModel.insertMany(countries);
+
+  // Create default admin user if not exists
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL || 'admin@qgis-pro.local').toLowerCase();
+  const existingAdmin = await UserModel.findOne({ email: adminEmail });
+  if (!existingAdmin) {
+    const hash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'ChangeMeNow!123', 10);
+    await UserModel.create({
+      name: process.env.SEED_ADMIN_NAME || 'مدير النظام',
+      email: adminEmail,
+      passwordHash: hash,
+      role: 'admin',
+    });
+    console.log(`✅ Created default admin user: ${adminEmail}`);
+  }
+
+  console.log(
+    `✅ Seeded MongoDB: ${targets.length} targets, ${events.length} events, ${tracks.length} tracks, ${cellZones.length} cellZones, ${eventLinks.length} eventLinks, ${trackLinks.length} trackLinks, ${governorates.length} governorates, ${countries.length} countries.`,
+  );
+
+  await mongoose.disconnect();
+}
+
+run().catch((err) => {
+  console.error('❌ Seed failed:', err);
+  process.exit(1);
+});

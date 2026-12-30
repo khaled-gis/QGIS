@@ -1,0 +1,138 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+
+:root {
+  --atlas-paper: #fcfbf7;
+  --atlas-sea: #cce0ee;
+  --atlas-border: #263238;
+}
+
+.dark {
+  --atlas-paper: #0f172a;
+  --atlas-sea: #0b1623;
+  --atlas-border: #334155;
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Crisp RTL pill labels on Leaflet map (with dates!) */
+.gis-pill-icon {
+  background: transparent;
+  border: none;
+}
+
+.gis-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  padding: 2px 7px;
+  border-radius: 6px;
+  direction: rtl;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.2);
+  pointer-events: auto;
+}
+
+.gis-pill-target {
+  background: rgba(255, 241, 242, 0.96);
+  color: #7f1d1d;
+  border: 1.2px solid #b91c1c;
+}
+
+.gis-pill-event {
+  background: rgba(245, 243, 255, 0.96);
+  color: #2e1065;
+  border: 1.2px solid #6d28d9;
+}
+
+.gis-pill-receipt {
+  background: rgba(254, 243, 199, 0.98);
+  color: #78350f;
+  border: 1.5px solid #b45309;
+}
+
+.gis-pill-track {
+  background: rgba(240, 249, 255, 0.95);
+  color: #0c4a6e;
+  border: 1.2px solid #0284c7;
+}
+
+.gis-pill-date {
+  font-weight: 600;
+  font-size: 9.5px;
+  opacity: 0.78;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.gis-cell-label {
+  background: rgba(252, 251, 247, 0.92);
+  color: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.gis-gov-label {
+  background: transparent;
+  border: none;
+  color: #3f3f46;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  text-shadow: 0 0 3px rgba(255, 255, 255, 0.9), 0 0 6px rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.gis-country-label {
+  background: transparent;
+  border: none;
+  color: #475569;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 800;
+  text-shadow: 0 0 4px rgba(244, 241, 232, 0.95);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 10px;
+  font-family: var(--font-sans);
+}
+
+.dark .leaflet-popup-content-wrapper,
+.dark .leaflet-popup-tip {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
