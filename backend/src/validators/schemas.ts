@@ -33,8 +33,12 @@ export const tracksQuerySchema = paginationQuerySchema.extend({
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email('البريد الإلكتروني غير صالح'),
-  password: z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'),
+  username: z.string().trim().min(3, 'اسم المستخدم مطلوب').max(100).optional(),
+  email: z.string().trim().email('البريد الإلكتروني غير صالح').optional(),
+  password: z.string().min(6, 'كلمة المرور يجب أن تكون 6 أحرف على الأقل').max(120),
+}).refine((data) => Boolean(data.username || data.email), {
+  message: 'أدخل اسم المستخدم أو البريد الإلكتروني',
+  path: ['username'],
 });
 
 export const registerSchema = z.object({

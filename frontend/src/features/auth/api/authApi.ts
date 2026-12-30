@@ -1,7 +1,7 @@
 import { apiClient } from '@/lib/axios';
 import type { ApiResponse, AuthUser } from '@/types/api';
 
-export async function loginRequest(payload: { email: string; password: string }) {
+export async function loginRequest(payload: { username: string; password: string }) {
   const { data } = await apiClient.post<ApiResponse<{ user: AuthUser }>>('/api/auth/login', payload);
   if (!data.success) throw new Error(data.error);
   return data.data.user;

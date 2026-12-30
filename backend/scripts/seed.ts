@@ -76,7 +76,8 @@ async function run() {
   if (!existingAdmin) {
     const hash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'ChangeMeNow!123', 10);
     await UserModel.create({
-      name: process.env.SEED_ADMIN_NAME || 'مدير النظام',
+      name: process.env.AUTH_DISPLAY_NAME || process.env.SEED_ADMIN_NAME || 'خالد — مدير الخرائط',
+      username: process.env.AUTH_USERNAME || undefined,
       email: adminEmail,
       passwordHash: hash,
       role: 'admin',

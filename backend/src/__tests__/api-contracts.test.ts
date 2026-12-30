@@ -27,6 +27,8 @@ describe('backend helpers and validators', () => {
   });
 
   it('validates login, target, and event schemas with Zod', () => {
+    expect(loginSchema.safeParse({ username: 'ab', password: '123' }).success).toBe(false);
+    expect(loginSchema.safeParse({ username: 'khaled2004#', password: 'validPassword1' }).success).toBe(true);
     expect(loginSchema.safeParse({ email: 'bad', password: '123' }).success).toBe(false);
     expect(
       createTargetSchema.safeParse({
