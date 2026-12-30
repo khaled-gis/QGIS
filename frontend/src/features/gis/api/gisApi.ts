@@ -3,12 +3,12 @@ import type { ApiResponse, PaginatedResult } from '@/types/api';
 import type {
   AnalyticsSummary,
   CellSummary,
-  EventRecord,
   MapGeoJsonPayload,
   QaIssueRecord,
   TargetDetailPayload,
   TargetRecord,
   TrackRecord,
+  EventRecord,
 } from '@/types/gis';
 
 export async function fetchAnalyticsSummary() {
@@ -52,12 +52,6 @@ export async function fetchEvents(params: Record<string, string | number | undef
   const { data } = await apiClient.get<ApiResponse<PaginatedResult<EventRecord>>>('/api/events', {
     params,
   });
-  if (!data.success) throw new Error(data.error);
-  return data.data;
-}
-
-export async function createEvent(payload: Partial<EventRecord>) {
-  const { data } = await apiClient.post<ApiResponse<EventRecord>>('/api/events', payload);
   if (!data.success) throw new Error(data.error);
   return data.data;
 }

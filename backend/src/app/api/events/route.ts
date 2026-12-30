@@ -3,6 +3,7 @@ import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { requireAuth, requireRole } from '@/helpers/auth';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import { readJsonBody } from '@/helpers/request';
 import { EventModel } from '@/models/Event';
 import { listEvents } from '@/services/gisService';
 import { createEventSchema, eventsQuerySchema } from '@/validators/schemas';
@@ -28,8 +29,9 @@ export async function POST(req: NextRequest) {
     const auth = await requireRole(req, ['admin', 'analyst']);
     if (auth.error) return auth.error;
 
-    const body = await req.json();
-    const parsed = createEventSchema.safeParse(body);
+    const parsedBody = await readJsonBody(req);
+    if (parsedBody.error) return parsedBody.error;
+    const parsed = createEventSchema.safeParse(parsedBody.data);
     if (!parsed.success) return validationError(parsed.error);
 
     if (getDataSource() === 'seed') {

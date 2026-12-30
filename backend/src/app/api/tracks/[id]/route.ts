@@ -3,6 +3,7 @@ import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { requireRole } from '@/helpers/auth';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import { readJsonBody } from '@/helpers/request';
 import { TrackModel } from '@/models/Track';
 import { updateTrackSchema } from '@/validators/schemas';
 
@@ -18,8 +19,9 @@ export async function PATCH(
     const trackId = Number(id);
     if (!Number.isInteger(trackId) || trackId <= 0) return fail('معرّف المسار غير صالح', 400);
 
-    const body = await req.json();
-    const parsed = updateTrackSchema.safeParse(body);
+    const parsedBody = await readJsonBody(req);
+    if (parsedBody.error) return parsedBody.error;
+    const parsed = updateTrackSchema.safeParse(parsedBody.data);
     if (!parsed.success) return validationError(parsed.error);
 
     if (getDataSource() === 'seed') {

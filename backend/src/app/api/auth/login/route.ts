@@ -4,25 +4,53 @@ import type { NextRequest } from 'next/server';
 import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { attachSessionCookie, signSessionToken } from '@/helpers/auth';
+import {
+  checkLoginRateLimit,
+  clearLoginRateLimit,
+  recordFailedLogin,
+} from '@/helpers/rateLimit';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import { readJsonBody } from '@/helpers/request';
 import { UserModel } from '@/models/User';
 import { loginSchema } from '@/validators/schemas';
 
+/**
+ * Constant-time SHA-256 digest comparison so neither content nor length leaks via timing.
+ */
 function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a, 'utf-8');
-  const bufB = Buffer.from(b, 'utf-8');
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
+  const hashA = crypto.createHash('sha256').update(a, 'utf-8').digest();
+  const hashB = crypto.createHash('sha256').update(b, 'utf-8').digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function getClientKey(req: NextRequest, identifier: string): string {
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const realIp = req.headers.get('x-real-ip')?.trim();
+  const ip = forwarded || realIp || 'local';
+  return `${ip}::${identifier.toLowerCase()}`;
 }
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = loginSchema.safeParse(body);
+    const parsedBody = await readJsonBody(req);
+    if (parsedBody.error) return parsedBody.error;
+    const parsed = loginSchema.safeParse(parsedBody.data);
     if (!parsed.success) return validationError(parsed.error);
 
     const identifier = (parsed.data.username || parsed.data.email || '').trim();
     const password = parsed.data.password;
+    const rateKey = getClientKey(req, identifier);
+
+    const limit = checkLoginRateLimit(rateKey);
+    if (!limit.allowed) {
+      const res = fail(
+        `تم تجاوز عدد محاولات الدخول المسموح بها. أعد المحاولة بعد ${limit.retryAfterSeconds} ثانية`,
+        429,
+        { retryAfterSeconds: limit.retryAfterSeconds },
+      );
+      res.headers.set('Retry-After', String(limit.retryAfterSeconds));
+      return res;
+    }
 
     if (getDataSource() === 'seed') {
       const envUser = (process.env.AUTH_USERNAME || process.env.SEED_ADMIN_EMAIL || '').trim();
@@ -33,6 +61,7 @@ export async function POST(req: NextRequest) {
       }
 
       if (safeEqual(identifier, envUser) && safeEqual(password, envPass)) {
+        clearLoginRateLimit(rateKey);
         const user = {
           id: 'atlas-admin-1',
           name: process.env.AUTH_DISPLAY_NAME || process.env.SEED_ADMIN_NAME || 'خالد — مدير الخرائط',
@@ -44,6 +73,8 @@ export async function POST(req: NextRequest) {
         attachSessionCookie(res, token);
         return res;
       }
+
+      recordFailedLogin(rateKey);
       return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
     }
 
@@ -52,11 +83,18 @@ export async function POST(req: NextRequest) {
     const doc = await UserModel.findOne({
       $or: [{ username: identifier }, { email: lower }],
     });
-    if (!doc) return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
+    if (!doc) {
+      recordFailedLogin(rateKey);
+      return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
+    }
 
     const valid = await bcrypt.compare(password, doc.passwordHash);
-    if (!valid) return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
+    if (!valid) {
+      recordFailedLogin(rateKey);
+      return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
+    }
 
+    clearLoginRateLimit(rateKey);
     const user = {
       id: doc._id.toString(),
       name: doc.name,

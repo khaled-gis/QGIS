@@ -7,7 +7,7 @@ export function ProtectedRoute() {
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
+      <div className="flex min-h-dvh items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
         <div className="w-full max-w-md space-y-4">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-40 w-full" />

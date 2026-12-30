@@ -3,6 +3,7 @@ import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { requireAuth, requireRole } from '@/helpers/auth';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import { readJsonBody } from '@/helpers/request';
 import { TargetModel } from '@/models/Target';
 import { getTargetDetail } from '@/services/gisService';
 import { updateTargetSchema } from '@/validators/schemas';
@@ -43,8 +44,9 @@ export async function PATCH(
       return fail('معرّف الهدف غير صالح', 400);
     }
 
-    const body = await req.json();
-    const parsed = updateTargetSchema.safeParse(body);
+    const parsedBody = await readJsonBody(req);
+    if (parsedBody.error) return parsedBody.error;
+    const parsed = updateTargetSchema.safeParse(parsedBody.data);
     if (!parsed.success) return validationError(parsed.error);
 
     if (getDataSource() === 'seed') {

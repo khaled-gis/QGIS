@@ -7,15 +7,6 @@ export async function loginRequest(payload: { username: string; password: string
   return data.data.user;
 }
 
-export async function registerRequest(payload: { name: string; email: string; password: string }) {
-  const { data } = await apiClient.post<ApiResponse<{ user: AuthUser }>>(
-    '/api/auth/register',
-    payload,
-  );
-  if (!data.success) throw new Error(data.error);
-  return data.data.user;
-}
-
 export async function logoutRequest() {
   await apiClient.post('/api/auth/logout');
 }

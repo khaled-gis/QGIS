@@ -130,10 +130,27 @@ export function Dialog({
   title: string;
   children: React.ReactNode;
 }) {
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs">
-      <Card className="relative w-full max-w-xl max-h-[90vh] overflow-y-auto p-5">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <Card className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto p-5">
         <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
           <h3 className="text-base font-bold">{title}</h3>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="إغلاق">

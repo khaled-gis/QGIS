@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { Skeleton } from '@/components/ui/primitives';
 import { setUnauthorizedHandler } from '@/lib/axios';
@@ -42,6 +43,11 @@ const QaIssuesPage = lazy(() =>
 const ReportsPage = lazy(() =>
   import('@/features/reports/components/ReportsPage').then((m) => ({ default: m.ReportsPage })),
 );
+const ImportSyncPage = lazy(() =>
+  import('@/features/import/components/ImportSyncPage').then((m) => ({
+    default: m.ImportSyncPage,
+  })),
+);
 
 function AppRoutes() {
   const navigate = useNavigate();
@@ -56,7 +62,7 @@ function AppRoutes() {
     <Suspense
       fallback={
         <div className="p-6">
-          <Skeleton className="h-screen w-full" />
+          <Skeleton className="h-dvh w-full" />
         </div>
       }
     >
@@ -77,6 +83,7 @@ function AppRoutes() {
             <Route path="/cells" element={<CellsPage />} />
             <Route path="/qa" element={<QaIssuesPage />} />
             <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/import" element={<ImportSyncPage />} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
@@ -87,12 +94,14 @@ function AppRoutes() {
 
 export function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <AppRoutes />
-        <Toaster position="top-center" richColors dir="rtl" />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AppRoutes />
+          <Toaster position="top-center" richColors dir="rtl" />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 export default App;

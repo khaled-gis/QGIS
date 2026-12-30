@@ -4,13 +4,15 @@ import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { attachSessionCookie, signSessionToken } from '@/helpers/auth';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import { readJsonBody } from '@/helpers/request';
 import { UserModel } from '@/models/User';
 import { registerSchema } from '@/validators/schemas';
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
-    const parsed = registerSchema.safeParse(body);
+    const parsedBody = await readJsonBody(req);
+    if (parsedBody.error) return parsedBody.error;
+    const parsed = registerSchema.safeParse(parsedBody.data);
     if (!parsed.success) return validationError(parsed.error);
 
     if (getDataSource() === 'seed') {

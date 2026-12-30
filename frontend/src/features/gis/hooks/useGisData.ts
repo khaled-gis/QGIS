@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  createEvent,
   createTarget,
   fetchAnalyticsSummary,
   fetchAtlasPdfMeta,
@@ -61,18 +60,6 @@ export function useEvents(params: Record<string, string | number | undefined>) {
     queryKey: ['events', params],
     queryFn: () => fetchEvents(params),
     placeholderData: (prev) => prev,
-  });
-}
-
-export function useCreateEvent() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: createEvent,
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['events'] });
-      void qc.invalidateQueries({ queryKey: ['analytics'] });
-      void qc.invalidateQueries({ queryKey: ['map'] });
-    },
   });
 }
 

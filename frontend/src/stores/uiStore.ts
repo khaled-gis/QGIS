@@ -1,6 +1,13 @@
 import { create } from 'zustand';
 
-export type BasemapMode = 'osm' | 'satellite' | 'atlas' | 'dark';
+export type BasemapMode =
+  | 'osm'
+  | 'topo'
+  | 'flat'
+  | 'satellite'
+  | 'hybrid'
+  | 'atlas'
+  | 'dark';
 
 interface UiState {
   theme: 'light' | 'dark';
@@ -42,7 +49,7 @@ export const useUiStore = create<UiState>((set) => ({
   theme: 'light',
   dir: 'rtl',
   sidebarOpen: true,
-  basemap: 'osm',
+  basemap: 'flat',
   showTargets: true,
   showEvents: true,
   showTracks: true,

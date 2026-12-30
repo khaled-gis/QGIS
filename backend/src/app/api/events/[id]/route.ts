@@ -3,6 +3,7 @@ import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { requireRole } from '@/helpers/auth';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import { readJsonBody } from '@/helpers/request';
 import { EventModel } from '@/models/Event';
 import { updateEventSchema } from '@/validators/schemas';
 
@@ -18,8 +19,9 @@ export async function PATCH(
     const eventId = Number(id);
     if (!Number.isInteger(eventId) || eventId <= 0) return fail('معرّف الحدث غير صالح', 400);
 
-    const body = await req.json();
-    const parsed = updateEventSchema.safeParse(body);
+    const parsedBody = await readJsonBody(req);
+    if (parsedBody.error) return parsedBody.error;
+    const parsed = updateEventSchema.safeParse(parsedBody.data);
     if (!parsed.success) return validationError(parsed.error);
 
     if (getDataSource() === 'seed') {

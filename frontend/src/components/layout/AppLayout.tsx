@@ -13,6 +13,7 @@ import {
   Moon,
   Route,
   Sun,
+  Upload,
   Users,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -29,6 +30,7 @@ const navItems = [
   { to: '/tracks', label: 'المسارات والحركة', icon: Route },
   { to: '/cells', label: 'الخلايا والنطاقات', icon: Layers },
   { to: '/qa', label: 'جودة البيانات (QA)', icon: AlertTriangle },
+  { to: '/import', label: 'استيراد ومزامنة', icon: Upload },
   { to: '/reports', label: 'الأطلس والتقارير', icon: FileText },
 ];
 
@@ -44,7 +46,7 @@ export function AppLayout() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Sidebar */}
       <aside
         className={cn(
