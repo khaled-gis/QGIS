@@ -56,16 +56,20 @@ function AppRoutes() {
     <Suspense
       fallback={
         <div className="p-6">
-          <Skeleton className="h-96 w-full" />
+          <Skeleton className="h-screen w-full" />
         </div>
       }
     >
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
+          {/* Full-screen Google-Maps-style home experience! */}
+          <Route path="/" element={<InteractiveMapPage />} />
+          <Route path="/map" element={<InteractiveMapPage />} />
+
+          {/* Optional secondary views accessible from the floating menu */}
           <Route element={<AppLayout />}>
-            <Route path="/" element={<DashboardPage />} />
-            <Route path="/map" element={<InteractiveMapPage />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
             <Route path="/targets" element={<TargetsPage />} />
             <Route path="/targets/:id" element={<TargetDetailPage />} />
             <Route path="/events" element={<EventsPage />} />

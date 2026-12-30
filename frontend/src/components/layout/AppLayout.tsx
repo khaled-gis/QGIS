@@ -22,8 +22,8 @@ import { Badge, Button } from '@/components/ui/primitives';
 import { cn } from '@/lib/utils';
 
 const navItems = [
-  { to: '/', label: 'لوحة القيادة', icon: LayoutDashboard, end: true },
-  { to: '/map', label: 'الخريطة التفاعلية', icon: Map },
+  { to: '/', label: 'الخريطة التفاعلية', icon: Map, end: true },
+  { to: '/dashboard', label: 'لوحة القيادة', icon: LayoutDashboard },
   { to: '/targets', label: 'الأهداف والمواقع', icon: Users },
   { to: '/events', label: 'الأحداث واللقاءات', icon: CalendarClock },
   { to: '/tracks', label: 'المسارات والحركة', icon: Route },
