@@ -742,6 +742,7 @@ export function InteractiveMapPage() {
                 color: isSel ? '#2563eb' : trackColor(tr.calc_length_km),
                 weight: isSel ? 6 : tr.calc_length_km > 100 ? 3.5 : 2.5,
                 opacity: isSel ? 1 : 0.86,
+                className: isSel ? 'gis-track-selected' : undefined,
               }}
               eventHandlers={{ click: () => setSelected({ kind: 'track', item: tr }) }}
             >
@@ -761,7 +762,7 @@ export function InteractiveMapPage() {
           return (
             <LayerGroup key={`tg-${t.person_id}`}>
               {isSel || isFoc ? (
-                <CircleMarker center={[t.geom_lat, t.geom_lng]} radius={16} pathOptions={{ fillColor: '#f59e0b', fillOpacity: 0.28, color: '#b45309', weight: 2.5 }} />
+                <CircleMarker center={[t.geom_lat, t.geom_lng]} radius={17} pathOptions={{ fillColor: '#f59e0b', fillOpacity: 0.3, color: '#b45309', weight: 2.5, className: 'gis-marker-pulse' }} />
               ) : null}
               <CircleMarker
                 center={[t.geom_lat, t.geom_lng]}
@@ -810,7 +811,12 @@ export function InteractiveMapPage() {
       </MapContainer>
 
       {/* FLOATING TOP COMMAND BAR: Search + Unified Segmented Filters + Brand Badge */}
-      <div className="pointer-events-none fixed inset-x-2.5 top-[max(0.625rem,env(safe-area-inset-top))] z-[500] flex flex-col gap-2 sm:inset-x-3 sm:top-[max(0.75rem,env(safe-area-inset-top))]">
+      <motion.div
+        initial={{ opacity: 0, y: -14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+        className="pointer-events-none fixed inset-x-2.5 top-[max(0.625rem,env(safe-area-inset-top))] z-[500] flex flex-col gap-2 sm:inset-x-3 sm:top-[max(0.75rem,env(safe-area-inset-top))]"
+      >
         <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Search Input Capsule */}
@@ -1138,7 +1144,7 @@ export function InteractiveMapPage() {
             </motion.div>
           ) : null}
         </AnimatePresence>
-      </div>
+      </motion.div>
 
       {/* FLOATING DETAILS PANEL: Bottom Sheet on mobile, Side Drawer on tablet/desktop */}
       <AnimatePresence>
@@ -1278,9 +1284,15 @@ export function InteractiveMapPage() {
       </AnimatePresence>
 
       {/* FLOATING BOTTOM-START DOCK: 7-Basemap Switcher + Quick Layer Tools */}
-      <div className="fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-[450] flex flex-wrap items-end gap-1.5 sm:gap-2 md:inset-x-auto md:bottom-4 md:start-3">
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+        className="fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-[450] flex flex-wrap items-end gap-1.5 sm:gap-2 md:inset-x-auto md:bottom-4 md:start-3"
+      >
         <div className="relative flex max-w-full items-center gap-1 rounded-2xl border border-white/20 bg-slate-900/92 p-1 text-white shadow-[0_12px_36px_rgba(15,23,42,0.35)] backdrop-blur-xl">
-          <button
+          <motion.button
+            whileTap={{ scale: 0.9 }}
             type="button"
             onClick={() => cycleBasemap(-1)}
             className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-white/15 md:w-7 cursor-pointer"
@@ -1288,25 +1300,44 @@ export function InteractiveMapPage() {
             aria-label="الخريطة السابقة"
           >
             <ChevronRight className="h-4 w-4" />
-          </button>
+          </motion.button>
           <button
             type="button"
             onClick={() => setLayersOpen((o) => !o)}
-            className="flex min-w-0 items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-white/10 cursor-pointer"
+            className="flex min-w-0 items-center gap-2 overflow-hidden rounded-xl px-2 py-1 transition-colors hover:bg-white/10 cursor-pointer"
             aria-label="تبديل نوع الخريطة والطبقات"
           >
-            <span className={`h-9 w-9 shrink-0 rounded-lg border border-white/40 bg-gradient-to-br ${currentBm.swatch} shadow-inner`} />
-            <div className="min-w-0 text-start leading-tight">
-              <div className="flex items-center gap-1.5 text-[11px] font-extrabold">
-                <span className="truncate">{currentBm.label}</span>
-                <span className="shrink-0 rounded bg-white/15 px-1 py-0.5 text-[9px] font-bold tabular-nums text-amber-300">
-                  {currentBmIndex + 1}/{BASEMAPS.length}
-                </span>
-              </div>
-              <div className="truncate text-[9.5px] text-slate-300">{currentBm.sub}</div>
-            </div>
+            <AnimatePresence mode="wait">
+              <motion.span
+                key={currentBm.id}
+                initial={{ opacity: 0, scale: 0.85, rotate: -6 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                exit={{ opacity: 0, scale: 0.85, rotate: 6 }}
+                transition={{ duration: 0.2 }}
+                className={`h-9 w-9 shrink-0 rounded-lg border border-white/40 bg-gradient-to-br ${currentBm.swatch} shadow-inner`}
+              />
+            </AnimatePresence>
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={`lbl-${currentBm.id}`}
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -5 }}
+                transition={{ duration: 0.18 }}
+                className="min-w-0 text-start leading-tight"
+              >
+                <div className="flex items-center gap-1.5 text-[11px] font-extrabold">
+                  <span className="truncate">{currentBm.label}</span>
+                  <span className="shrink-0 rounded bg-white/15 px-1 py-0.5 text-[9px] font-bold tabular-nums text-amber-300">
+                    {currentBmIndex + 1}/{BASEMAPS.length}
+                  </span>
+                </div>
+                <div className="truncate text-[9.5px] text-slate-300">{currentBm.sub}</div>
+              </motion.div>
+            </AnimatePresence>
           </button>
-          <button
+          <motion.button
+            whileTap={{ scale: 0.9 }}
             type="button"
             onClick={() => cycleBasemap(1)}
             className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-white/15 md:w-7 cursor-pointer"
@@ -1314,7 +1345,7 @@ export function InteractiveMapPage() {
             aria-label="الخريطة التالية"
           >
             <ChevronLeft className="h-4 w-4" />
-          </button>
+          </motion.button>
 
           <AnimatePresence>
             {layersOpen ? (
@@ -1436,15 +1467,17 @@ export function InteractiveMapPage() {
         </div>
 
         {focusedPerson ? (
-          <button
+          <motion.button
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
             type="button"
             onClick={() => setFocusedPerson(null)}
             className="inline-flex h-[52px] items-center gap-1.5 rounded-2xl bg-amber-400 px-3.5 text-xs font-extrabold text-slate-950 shadow-xl cursor-pointer"
           >
             <X className="h-3.5 w-3.5" /> إلغاء تركيز: {focusedPerson.code}
-          </button>
+          </motion.button>
         ) : null}
-      </div>
+      </motion.div>
 
       {/* Collapsible Timeline Slider (stacked cleanly above bottom dock on mobile) */}
       <AnimatePresence>
@@ -1475,23 +1508,28 @@ export function InteractiveMapPage() {
       </AnimatePresence>
 
       {/* FLOATING ZOOM/VIEW CONTROLS: Upper-end on phones (zero bottom dock overlap), bottom-end on md+ */}
-      <div className="fixed end-2.5 top-[calc(7.6rem+env(safe-area-inset-top))] z-[450] flex items-end gap-2 md:bottom-6 md:end-3 md:top-auto">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.36, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+        className="fixed end-2.5 top-[calc(7.6rem+env(safe-area-inset-top))] z-[450] flex items-end gap-2 md:bottom-6 md:end-3 md:top-auto"
+      >
         <div className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-white/88 px-3 py-1.5 text-[10.5px] font-extrabold text-slate-800 shadow-lg backdrop-blur-md md:flex dark:border-slate-700/80 dark:bg-slate-900/88 dark:text-slate-100">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span className="gis-live-dot h-2 w-2 rounded-full bg-amber-500" />
           <span>خالد نظم المعلومات الجغرافية (GIS)</span>
           <span className="text-slate-400">·</span>
           <span className="font-mono text-[9.5px] text-slate-500" dir="ltr">WGS 84</span>
         </div>
 
         <div className="flex flex-col items-center rounded-2xl border border-white/80 bg-white/92 p-1 shadow-[0_12px_32px_rgba(15,23,42,0.18)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/92">
-          <button type="button" onClick={() => mapRef.current?.zoomIn()} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 md:h-8 md:w-8 dark:hover:bg-slate-800 cursor-pointer" aria-label="تكبير" title="تكبير"><Plus className="h-4 w-4" /></button>
+          <motion.button whileTap={{ scale: 0.88 }} type="button" onClick={() => mapRef.current?.zoomIn()} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 md:h-8 md:w-8 dark:hover:bg-slate-800 cursor-pointer" aria-label="تكبير" title="تكبير"><Plus className="h-4 w-4" /></motion.button>
           <div className="my-0.5 text-[9.5px] font-extrabold tabular-nums text-slate-400" dir="ltr">Z{zoom}</div>
-          <button type="button" onClick={() => mapRef.current?.zoomOut()} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 md:h-8 md:w-8 dark:hover:bg-slate-800 cursor-pointer" aria-label="تصغير" title="تصغير"><Minus className="h-4 w-4" /></button>
+          <motion.button whileTap={{ scale: 0.88 }} type="button" onClick={() => mapRef.current?.zoomOut()} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 md:h-8 md:w-8 dark:hover:bg-slate-800 cursor-pointer" aria-label="تصغير" title="تصغير"><Minus className="h-4 w-4" /></motion.button>
           <div className="my-1 h-px w-5 bg-slate-200 dark:bg-slate-700" />
-          <button type="button" onClick={() => mapRef.current?.flyTo([36.02, 36.75], 10, { duration: 0.7 })} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-rose-50 md:h-8 md:w-8 dark:hover:bg-rose-500/15 cursor-pointer" title="التركيز على إدلب" aria-label="التركيز على إدلب"><Crosshair className="h-4 w-4 text-rose-600" /></button>
-          <button type="button" onClick={() => mapRef.current?.flyTo([35.0, 38.5], 7, { duration: 0.8 })} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-sky-50 md:h-8 md:w-8 dark:hover:bg-sky-500/15 cursor-pointer" title="سوريا كاملة" aria-label="سوريا كاملة"><Compass className="h-4 w-4 text-sky-600" /></button>
+          <motion.button whileTap={{ scale: 0.88 }} type="button" onClick={() => mapRef.current?.flyTo([36.02, 36.75], 10, { duration: 0.7 })} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-rose-50 md:h-8 md:w-8 dark:hover:bg-rose-500/15 cursor-pointer" title="التركيز على إدلب" aria-label="التركيز على إدلب"><Crosshair className="h-4 w-4 text-rose-600" /></motion.button>
+          <motion.button whileTap={{ scale: 0.88 }} type="button" onClick={() => mapRef.current?.flyTo([35.0, 38.5], 7, { duration: 0.8 })} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-sky-50 md:h-8 md:w-8 dark:hover:bg-sky-500/15 cursor-pointer" title="سوريا كاملة" aria-label="سوريا كاملة"><Compass className="h-4 w-4 text-sky-600" /></motion.button>
         </div>
-      </div>
+      </motion.div>
 
       {/* MENU DRAWER */}
       <AnimatePresence>

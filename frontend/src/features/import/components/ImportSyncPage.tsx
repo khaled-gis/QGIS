@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Database, FileSpreadsheet, Upload, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/axios';
+import { StaggerGrid, StaggerItem } from '@/components/ui/MotionWrappers';
 import { Badge, Button, Card, Select } from '@/components/ui/primitives';
 import type { ApiResponse } from '@/types/api';
 
@@ -166,32 +167,38 @@ export function ImportSyncPage() {
       </div>
 
       {/* 3 Sync Options Overview */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="border-amber-300 bg-amber-50/60 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
-          <div className="mb-1 flex items-center gap-2 font-extrabold text-amber-900 dark:text-amber-300">
-            <FileSpreadsheet className="h-4 w-4" /> الطريقة 1 (جاهزة الآن)
-          </div>
-          <p className="text-xs text-slate-700 dark:text-slate-300">
-            ارفع ملف CSV / GeoJSON من Excel أو QGIS هنا؛ يتم فحصه بـ Zod ودمجه مباشرة مع السجلات القديمة.
-          </p>
-        </Card>
-        <Card className="p-4">
-          <div className="mb-1 flex items-center gap-2 font-extrabold">
-            <Database className="h-4 w-4 text-sky-600" /> الطريقة 2 (Google Sheets Sync)
-          </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            عدّل على Google Sheets فتُرسل البيانات تلقائياً عبر Webhook إلى <code>POST /api/import</code> كلما أضفت صفاً جديداً.
-          </p>
-        </Card>
-        <Card className="p-4">
-          <div className="mb-1 flex items-center gap-2 font-extrabold">
-            <Upload className="h-4 w-4 text-violet-600" /> الطريقة 3 (QGIS مباشر)
-          </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
-            زر Python خفيف داخل QGIS يصدّر التعديلات الجديدة ويرسلها مباشرة إلى المنصة في ثوانٍ.
-          </p>
-        </Card>
-      </div>
+      <StaggerGrid className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <StaggerItem>
+          <Card className="h-full border-amber-300 bg-amber-50/60 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-amber-500/30 dark:bg-amber-500/10">
+            <div className="mb-1 flex items-center gap-2 font-extrabold text-amber-900 dark:text-amber-300">
+              <FileSpreadsheet className="h-4 w-4" /> الطريقة 1 (جاهزة الآن)
+            </div>
+            <p className="text-xs text-slate-700 dark:text-slate-300">
+              ارفع ملف CSV / GeoJSON من Excel أو QGIS هنا؛ يتم فحصه بـ Zod ودمجه مباشرة مع السجلات القديمة.
+            </p>
+          </Card>
+        </StaggerItem>
+        <StaggerItem>
+          <Card className="h-full p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <div className="mb-1 flex items-center gap-2 font-extrabold">
+              <Database className="h-4 w-4 text-sky-600" /> الطريقة 2 (Google Sheets Sync)
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              عدّل على Google Sheets فتُرسل البيانات تلقائياً عبر Webhook إلى <code>POST /api/import</code> كلما أضفت صفاً جديداً.
+            </p>
+          </Card>
+        </StaggerItem>
+        <StaggerItem>
+          <Card className="h-full p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+            <div className="mb-1 flex items-center gap-2 font-extrabold">
+              <Upload className="h-4 w-4 text-violet-600" /> الطريقة 3 (QGIS مباشر)
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              زر Python خفيف داخل QGIS يصدّر التعديلات الجديدة ويرسلها مباشرة إلى المنصة في ثوانٍ.
+            </p>
+          </Card>
+        </StaggerItem>
+      </StaggerGrid>
 
       <Card className="space-y-4 p-4 sm:p-5">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">

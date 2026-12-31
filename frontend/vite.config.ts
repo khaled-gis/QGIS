@@ -20,6 +20,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          motion: ['motion'],
           leaflet: ['leaflet', 'react-leaflet'],
           charts: ['recharts'],
           tanstack: ['@tanstack/react-query', '@tanstack/react-table'],

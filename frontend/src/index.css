@@ -20,7 +20,61 @@ body {
 
 /* Smooth tile cross-fade when switching basemaps */
 .leaflet-tile {
-  transition: opacity 0.35s ease-in-out;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Gentle sonar/pulse glow for selected or focused markers on the map */
+.gis-marker-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: gis-radar-pulse 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@keyframes gis-radar-pulse {
+  0% {
+    transform: scale(0.92);
+    fill-opacity: 0.42;
+    stroke-opacity: 0.95;
+  }
+  70% {
+    transform: scale(1.42);
+    fill-opacity: 0.08;
+    stroke-opacity: 0.2;
+  }
+  100% {
+    transform: scale(0.92);
+    fill-opacity: 0.42;
+    stroke-opacity: 0.95;
+  }
+}
+
+/* Highlighted animated dash flow for selected track */
+.gis-track-selected {
+  stroke-dasharray: 12 8;
+  animation: gis-track-flow 1.4s linear infinite;
+}
+
+@keyframes gis-track-flow {
+  from {
+    stroke-dashoffset: 40;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Subtle breathing shimmer on live status dot */
+.gis-live-dot {
+  animation: gis-dot-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes gis-dot-glow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(245, 158, 11, 0);
+  }
 }
 
 /* Polished Leaflet hover tooltips (glass dark pill, zero visual clutter) */
@@ -83,7 +137,7 @@ body {
   transform: translate(-50%, -50%);
   width: max-content;
   pointer-events: auto;
-  animation: gis-pill-in 0.22s ease-out;
+  animation: gis-pill-in 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes gis-pill-in {
@@ -224,6 +278,18 @@ body {
 .dark .leaflet-popup-tip {
   background: #0f172a;
   color: #f8fafc;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gis-marker-pulse,
+  .gis-track-selected,
+  .gis-live-dot,
+  .gis-declutter-wrap {
+    animation: none !important;
+  }
+  .leaflet-tile {
+    transition: none !important;
+  }
 }
 
 @media print {

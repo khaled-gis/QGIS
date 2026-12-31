@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { cva, type VariantProps } from 'class-variance-authority';
+import { AnimatePresence, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -139,26 +140,41 @@ export function Dialog({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xs sm:p-4"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <Card className="gis-scroll relative max-h-[88dvh] w-full max-w-xl overflow-y-auto p-4 sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-          <h3 className="min-w-0 break-words text-base font-bold">{title}</h3>
-          <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose} aria-label="إغلاق">
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-        {children}
-      </Card>
-    </div>
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xs sm:p-4"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 10, scale: 0.97 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 360 }}
+            className="w-full max-w-xl"
+          >
+            <Card className="gis-scroll relative max-h-[88dvh] w-full overflow-y-auto p-4 sm:p-5">
+              <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+                <h3 className="min-w-0 break-words text-base font-bold">{title}</h3>
+                <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose} aria-label="إغلاق">
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              {children}
+            </Card>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

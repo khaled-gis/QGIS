@@ -1,6 +1,7 @@
 import { ExternalLink, FileText, Printer } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAnalyticsSummary, useAtlasPdfMeta } from '@/features/gis/hooks/useGisData';
+import { StaggerGrid, StaggerItem } from '@/components/ui/MotionWrappers';
 import { Badge, Button, Card } from '@/components/ui/primitives';
 
 export function ReportsPage() {
@@ -17,8 +18,9 @@ export function ReportsPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card className="min-w-0 p-4 sm:p-5">
+      <StaggerGrid className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <StaggerItem>
+          <Card className="h-full min-w-0 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
           <div className="mb-3 flex items-center gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
               <FileText className="h-6 w-6" />
@@ -41,8 +43,10 @@ export function ReportsPage() {
             <Badge tone="amber">بانتظار رابط التخزين السحابي (ATLAS_PDF_URL)</Badge>
           )}
         </Card>
+        </StaggerItem>
 
-        <Card className="p-5">
+        <StaggerItem>
+        <Card className="h-full p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
           <div className="mb-3 flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
               <Printer className="h-6 w-6" />
@@ -66,7 +70,8 @@ export function ReportsPage() {
             </Link>
           </div>
         </Card>
-      </div>
+        </StaggerItem>
+      </StaggerGrid>
     </div>
   );
 }
