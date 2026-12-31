@@ -17,6 +17,33 @@ import { UserModel } from '../src/models/User';
 
 const SEED_DIR = path.resolve(__dirname, '../../seed_data');
 
+function loadEnvLocal() {
+  const envPath = path.resolve(__dirname, '../.env.local');
+  if (!fs.existsSync(envPath)) return;
+  const content = fs.readFileSync(envPath, 'utf-8');
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIndex = line.indexOf('=');
+    if (eqIndex <= 0) continue;
+    const key = line.slice(0, eqIndex).trim();
+    if (!key || process.env[key] !== undefined) continue;
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    } else {
+      const commentIdx = value.indexOf(' #');
+      if (commentIdx >= 0) value = value.slice(0, commentIdx).trim();
+    }
+    process.env[key] = value;
+  }
+}
+
+loadEnvLocal();
+
 function readJson<T>(file: string): T {
   const full = path.join(SEED_DIR, file);
   return JSON.parse(fs.readFileSync(full, 'utf-8')) as T;
