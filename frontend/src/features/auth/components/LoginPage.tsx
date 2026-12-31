@@ -49,7 +49,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#070d19] p-4">
+    <div className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#070d19] px-3 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] sm:p-6">
       {/* Animated topographic coordinate grid */}
       <motion.div
         animate={{ backgroundPosition: ['0px 0px', '48px 48px'] }}
@@ -127,7 +127,7 @@ export function LoginPage() {
           <div className="h-1 w-full bg-gradient-to-l from-amber-400 via-sky-400 to-violet-500" />
 
           {/* Header */}
-          <div className="px-7 pb-5 pt-8 text-center">
+          <div className="px-5 pb-4 pt-6 text-center sm:px-7 sm:pb-5 sm:pt-8">
             <div className="relative mx-auto mb-5 flex h-20 w-20 items-center justify-center">
               <motion.span
                 animate={{ scale: [1, 1.28, 1], opacity: [0.55, 0, 0.55] }}
@@ -148,7 +148,7 @@ export function LoginPage() {
               <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950" dir="ltr">GIS</span>
             </div>
 
-            <h1 className="bg-gradient-to-l from-white via-amber-100 to-sky-100 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent">
+            <h1 className="bg-gradient-to-l from-white via-amber-100 to-sky-100 bg-clip-text text-xl font-extrabold tracking-tight text-transparent sm:text-2xl">
               أطلس سوريا وإدلب التفاعلي
             </h1>
             <p className="mt-1.5 text-xs text-slate-400">
@@ -157,7 +157,7 @@ export function LoginPage() {
           </div>
 
           {/* Form */}
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 px-7 pb-7 pt-2">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 px-5 pb-6 pt-2 sm:px-7 sm:pb-7">
             <AnimatePresence mode="wait">
               {authError ? (
                 <motion.div
@@ -209,7 +209,7 @@ export function LoginPage() {
                   placeholder="••••••••••"
                   aria-invalid={Boolean(errors.password)}
                   aria-describedby={errors.password ? 'login-password-error' : undefined}
-                  className="h-11 rounded-xl border-white/15 bg-slate-950/80 pe-12 ps-3.5 text-white placeholder:text-slate-400 focus:border-amber-400 focus:ring-amber-400/25"
+                  className="h-11 rounded-xl border-white/15 bg-slate-950/80 pe-13 ps-3.5 text-base text-white placeholder:text-slate-400 focus:border-amber-400 focus:ring-amber-400/25 sm:text-sm"
                   {...register('password')}
                 />
                 <button
@@ -217,7 +217,7 @@ export function LoginPage() {
                   onClick={() => setShowPassword((p) => !p)}
                   aria-pressed={showPassword}
                   aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-                  className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-amber-300 cursor-pointer"
+                  className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-amber-300 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

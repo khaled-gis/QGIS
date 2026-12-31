@@ -70,8 +70,8 @@ export function DashboardPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">لوحة القيادة التحليلية</h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-xl font-extrabold sm:text-2xl">لوحة القيادة التحليلية</h1>
+          <p className="text-xs text-slate-500 sm:text-sm dark:text-slate-400">
             الفترة الزمنية: <span dir="ltr">{data.dateRange.minDate}</span> ←{' '}
             <span dir="ltr">{data.dateRange.maxDate}</span> · بنود المراجعة (QA):{' '}
             <strong className="text-amber-600">{data.totals.qaIssues}</strong>
@@ -91,7 +91,7 @@ export function DashboardPage() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
         {kpis.map((k, idx) => {
           const Icon = k.icon;
           return (
@@ -100,15 +100,16 @@ export function DashboardPage() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: idx * 0.04 }}
+              className="min-w-0"
             >
-              <Card className="p-4 transition-shadow hover:shadow-md">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <Card className="h-full min-w-0 p-3.5 transition-shadow hover:shadow-md sm:p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 break-words text-[11px] font-semibold text-slate-500 sm:text-xs dark:text-slate-400">
                     {k.label}
                   </span>
-                  <Icon className="h-4 w-4 text-slate-400" />
+                  <Icon className="h-4 w-4 shrink-0 text-slate-400" />
                 </div>
-                <div className={`mt-2 text-2xl font-extrabold ${k.color}`}>{k.value}</div>
+                <div className={`mt-2 break-words text-lg font-extrabold tabular-nums sm:text-2xl ${k.color}`}>{k.value}</div>
               </Card>
             </motion.div>
           );
@@ -117,14 +118,14 @@ export function DashboardPage() {
 
       {/* Timeline + Status */}
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="p-4 lg:col-span-2">
+        <Card className="min-w-0 p-3.5 sm:p-4 lg:col-span-2">
           <h2 className="mb-3 text-sm font-bold">التسلسل الزمني للأحداث والمسارات</h2>
-          <div className="h-72 w-full" dir="ltr">
+          <div className="h-60 w-full sm:h-72" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data.timeline}>
                 <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.25} />
-                <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <XAxis dataKey="date" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
+                <YAxis tick={{ fontSize: 10 }} width={32} />
                 <Tooltip />
                 <Legend />
                 <Area
@@ -148,9 +149,9 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-4">
+        <Card className="min-w-0 p-3.5 sm:p-4">
           <h2 className="mb-3 text-sm font-bold">توزيع الأهداف حسب الحالة</h2>
-          <div className="h-72 w-full" dir="ltr">
+          <div className="h-64 w-full sm:h-72" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -177,14 +178,14 @@ export function DashboardPage() {
 
       {/* Districts + Cells */}
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-4">
+        <Card className="min-w-0 p-3.5 sm:p-4">
           <h2 className="mb-3 text-sm font-bold">الأحداث حسب المنطقة</h2>
-          <div className="h-64 w-full" dir="ltr">
+          <div className="h-60 w-full sm:h-64" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.eventsByDistrict}>
                 <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.25} />
-                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <XAxis dataKey="name" tick={{ fontSize: 10 }} interval={0} angle={-18} textAnchor="end" height={46} />
+                <YAxis tick={{ fontSize: 10 }} width={30} />
                 <Tooltip />
                 <Bar dataKey="value" name="عدد الأحداث" fill="#6d28d9" radius={[6, 6, 0, 0]} />
               </BarChart>
@@ -192,14 +193,14 @@ export function DashboardPage() {
           </div>
         </Card>
 
-        <Card className="p-4">
+        <Card className="min-w-0 p-3.5 sm:p-4">
           <h2 className="mb-3 text-sm font-bold">أنشط الخلايا (حسب إجمالي الروابط)</h2>
-          <div className="h-64 w-full" dir="ltr">
+          <div className="h-60 w-full sm:h-64" dir="ltr">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.topCells.slice(0, 7)}>
                 <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.25} />
-                <XAxis dataKey="affiliated_cell" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 11 }} />
+                <XAxis dataKey="affiliated_cell" tick={{ fontSize: 10 }} interval={0} angle={-18} textAnchor="end" height={46} />
+                <YAxis tick={{ fontSize: 10 }} width={30} />
                 <Tooltip />
                 <Bar dataKey="total_links" name="الروابط" fill="#b91c1c" radius={[6, 6, 0, 0]} />
               </BarChart>

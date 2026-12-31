@@ -15,10 +15,10 @@ const buttonVariants = cva(
         subtle: 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30',
       },
       size: {
-        sm: 'h-8 px-3 text-xs',
-        md: 'h-9 px-4',
-        lg: 'h-11 px-6 text-base',
-        icon: 'h-9 w-9 p-0',
+        sm: 'min-h-10 sm:min-h-0 sm:h-8 px-3 text-xs',
+        md: 'min-h-11 sm:min-h-0 sm:h-9 px-4',
+        lg: 'min-h-12 px-6 text-base',
+        icon: 'h-11 w-11 sm:h-9 sm:w-9 p-0',
       },
     },
     defaultVariants: {
@@ -80,7 +80,7 @@ export function Input({ className, ...props }: React.InputHTMLAttributes<HTMLInp
   return (
     <input
       className={cn(
-        'h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100',
+        'h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 placeholder:text-slate-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:h-9 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100',
         className,
       )}
       {...props}
@@ -92,7 +92,7 @@ export function Select({ className, ...props }: React.SelectHTMLAttributes<HTMLS
   return (
     <select
       className={cn(
-        'h-9 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100',
+        'h-11 rounded-lg border border-slate-300 bg-white px-3 text-base text-slate-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 sm:h-9 sm:text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100',
         className,
       )}
       {...props}
@@ -145,15 +145,15 @@ export function Dialog({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/60 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xs sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <Card className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto p-5">
-        <div className="mb-4 flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
-          <h3 className="text-base font-bold">{title}</h3>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="إغلاق">
+      <Card className="gis-scroll relative max-h-[88dvh] w-full max-w-xl overflow-y-auto p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
+          <h3 className="min-w-0 break-words text-base font-bold">{title}</h3>
+          <Button variant="ghost" size="icon" className="shrink-0" onClick={onClose} aria-label="إغلاق">
             <X className="h-4 w-4" />
           </Button>
         </div>

@@ -159,14 +159,14 @@ export function ImportSyncPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-extrabold">استيراد ومزامنة الجداول المباشرة</h1>
-        <p className="text-sm text-slate-500">
+        <h1 className="text-xl font-extrabold sm:text-2xl">استيراد ومزامنة الجداول المباشرة</h1>
+        <p className="break-words text-xs text-slate-500 sm:text-sm">
           أضف أحداثك أو مساراتك أو أهدافك الجديدة عبر ملف <code>CSV</code> أو <code>JSON</code> أو <code>GeoJSON</code> — ستُدمج مع القديمة (Upsert) دون حذف أي سجل سابق.
         </p>
       </div>
 
       {/* 3 Sync Options Overview */}
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="border-amber-300 bg-amber-50/60 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
           <div className="mb-1 flex items-center gap-2 font-extrabold text-amber-900 dark:text-amber-300">
             <FileSpreadsheet className="h-4 w-4" /> الطريقة 1 (جاهزة الآن)
@@ -193,17 +193,17 @@ export function ImportSyncPage() {
         </Card>
       </div>
 
-      <Card className="space-y-4 p-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <Select value={entity} onChange={(e) => { setEntity(e.target.value as EntityType); setPreview(null); }}>
+      <Card className="space-y-4 p-4 sm:p-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <Select className="w-full sm:w-auto" value={entity} onChange={(e) => { setEntity(e.target.value as EntityType); setPreview(null); }}>
             <option value="events">الأحداث واللقاءات (events)</option>
             <option value="targets">الأهداف والمواقع (targets)</option>
             <option value="tracks">المسارات (tracks)</option>
           </Select>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold hover:border-amber-500 dark:border-slate-700 dark:bg-slate-800/50">
-            <Upload className="h-4 w-4 text-amber-500" />
-            <span>{fileName || 'اختر ملف CSV أو JSON أو GeoJSON'}</span>
+          <label className="inline-flex min-h-11 max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-2 text-xs font-bold hover:border-amber-500 sm:min-h-0 dark:border-slate-700 dark:bg-slate-800/50">
+            <Upload className="h-4 w-4 shrink-0 text-amber-500" />
+            <span className="truncate">{fileName || 'اختر ملف CSV أو JSON أو GeoJSON'}</span>
             <input
               type="file"
               accept=".csv,.json,.geojson"
@@ -240,7 +240,7 @@ export function ImportSyncPage() {
                   <AlertTriangle className="h-3.5 w-3.5" /> صفوف تحتاج تصحيحاً:
                 </div>
                 {preview.invalidRows.slice(0, 6).map((r) => (
-                  <div key={r.index} className="font-mono text-[11px]">
+                  <div key={r.index} className="break-all font-mono text-[11px]">
                     صف #{r.index}: {JSON.stringify(r.errors)}
                   </div>
                 ))}

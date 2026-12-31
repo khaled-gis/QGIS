@@ -39,11 +39,11 @@ export function TargetDetailPage() {
 
       {/* Atlas-style Profile Header */}
       <Card className="overflow-hidden border-2 border-slate-800 bg-[#fcfbf7] dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-900 p-5 text-white">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-900 p-4 text-white sm:p-5">
+          <div className="min-w-0">
             <div className="text-xs text-amber-400">بطاقة هدف تفصيلية · معرّف #{target.person_id}</div>
-            <h1 className="mt-1 text-2xl font-extrabold">{target.full_name || target.code}</h1>
-            <p className="mt-1 text-xs text-slate-300">
+            <h1 className="mt-1 break-words text-xl font-extrabold sm:text-2xl">{target.full_name || target.code}</h1>
+            <p className="mt-1 break-words text-xs text-slate-300">
               الدور: {target.role} · الجنسية: {target.nationality || '—'} · الخلية:{' '}
               {target.affiliated_cell || 'بدون خلية'}
             </p>
@@ -59,8 +59,8 @@ export function TargetDetailPage() {
           </div>
         </div>
 
-        <div className="grid gap-4 p-4 lg:grid-cols-5">
-          <div className="h-80 overflow-hidden rounded-lg border border-slate-300 lg:col-span-3 dark:border-slate-700">
+        <div className="grid gap-4 p-3.5 sm:p-4 lg:grid-cols-5">
+          <div className="h-64 min-w-0 overflow-hidden rounded-lg border border-slate-300 sm:h-80 lg:col-span-3 dark:border-slate-700">
             <MapContainer
               key={target.person_id}
               center={[target.geom_lat, target.geom_lng]}
@@ -109,16 +109,16 @@ export function TargetDetailPage() {
             </MapContainer>
           </div>
 
-          <div className="space-y-3 lg:col-span-2">
+          <div className="min-w-0 space-y-3 lg:col-span-2">
             <Card className="p-3">
               <h3 className="mb-1 flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-                <MapPin className="h-3.5 w-3.5 text-rose-600" /> الموقع الجغرافي
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-rose-600" /> الموقع الجغرافي
               </h3>
-              <p className="text-xs text-slate-600 dark:text-slate-300">
+              <p className="break-words text-xs text-slate-600 dark:text-slate-300">
                 {target.governorate_residence || ''} / {target.district || '—'} /{' '}
                 {target.sub_district || '—'} / {target.village || '—'}
               </p>
-              <p className="mt-1 font-mono text-[11px] text-slate-500" dir="ltr">
+              <p className="mt-1 break-all font-mono text-[11px] text-slate-500" dir="ltr">
                 {target.latitude.toFixed(5)}°N, {target.longitude.toFixed(5)}°E ({target.coordinate_accuracy || '—'})
               </p>
             </Card>

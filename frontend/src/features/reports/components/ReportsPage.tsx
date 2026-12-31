@@ -17,14 +17,14 @@ export function ReportsPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="p-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Card className="min-w-0 p-4 sm:p-5">
           <div className="mb-3 flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
               <FileText className="h-6 w-6" />
             </div>
-            <div>
-              <h2 className="font-extrabold">Syria_Idlib_GIS_Atlas.pdf</h2>
+            <div className="min-w-0">
+              <h2 className="break-words font-extrabold">Syria_Idlib_GIS_Atlas.pdf</h2>
               <p className="text-xs text-slate-500">الأطلس الموحّد — 5 صفحات (A3 / A2)</p>
             </div>
           </div>

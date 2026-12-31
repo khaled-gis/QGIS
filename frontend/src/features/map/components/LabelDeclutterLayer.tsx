@@ -58,19 +58,33 @@ export function LabelDeclutterLayer({
     const renderLabels = () => {
       group.clearLayers();
       const size = map.getSize();
+      const isPhone = size.x < 640;
+      const isTablet = size.x >= 640 && size.x < 1024;
+      const isShortLandscape = size.y < 500;
+      const topPad = isShortLandscape ? 64 : isPhone ? 118 : isTablet ? 82 : 68;
+      const bottomPad = isShortLandscape ? 76 : isPhone ? 132 : isTablet ? 92 : 78;
+      const endPad = isPhone ? 12 : 56;
+      const effectiveMax = isShortLandscape
+        ? Math.min(maxLabels, 10)
+        : isPhone
+          ? Math.min(maxLabels, 14)
+          : isTablet
+            ? Math.min(maxLabels, 26)
+            : maxLabels;
+
       const placed: Box[] = [];
       const sorted = [...items].sort((a, b) => b.priority - a.priority);
 
       let drawn = 0;
       for (const item of sorted) {
-        if (drawn >= maxLabels && item.priority < 95) break;
+        if (drawn >= effectiveMax && item.priority < 95) break;
 
         const pt = map.latLngToContainerPoint([item.lat, item.lng]);
         // Skip off-screen markers with slight buffer
         if (pt.x < -40 || pt.y < -40 || pt.x > size.x + 40 || pt.y > size.y + 40) continue;
 
         const datePart = showDates && item.date ? item.date : '';
-        const estWidth = Math.min(220, Math.max(72, item.text.length * 5.9 + (datePart ? 58 : 22)));
+        const estWidth = Math.min(isPhone ? 180 : 220, Math.max(72, item.text.length * 5.9 + (datePart ? 58 : 22)));
         const estHeight = 22;
 
         let chosen: { box: Box; dx: number; dy: number; cls: string } | null = null;
@@ -83,8 +97,8 @@ export function LabelDeclutterLayer({
             x2: cx + estWidth / 2,
             y2: cy + estHeight / 2,
           };
-          // Keep strictly clear of top command bar and bottom switcher/dock
-          if (box.x1 < 10 || box.y1 < 68 || box.x2 > size.x - 56 || box.y2 > size.y - 78) continue;
+          // Keep strictly clear of top command bar and bottom switcher/dock on every viewport
+          if (box.x1 < 10 || box.y1 < topPad || box.x2 > size.x - endPad || box.y2 > size.y - bottomPad) continue;
           const collides = placed.some((b) => overlaps(box, b, 6));
           if (!collides) {
             chosen = { box, ...off };

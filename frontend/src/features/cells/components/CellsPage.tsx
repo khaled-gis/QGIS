@@ -18,11 +18,11 @@ export function CellsPage() {
         <h1 className="text-xl font-extrabold">الخلايا والنطاقات التقديرية</h1>
         <p className="text-xs text-slate-500">تحليل مجمّع للأعضاء والنشطين وإجمالي الروابط لكل خلية</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
         {(data ?? []).map((cell) => (
-          <Card key={cell.affiliated_cell} className="p-4 transition-shadow hover:shadow-md">
+          <Card key={cell.affiliated_cell} className="min-w-0 p-4 transition-shadow hover:shadow-md">
             <div className="flex items-start justify-between gap-2">
-              <h3 className="font-extrabold">{cell.affiliated_cell}</h3>
+              <h3 className="min-w-0 break-words font-extrabold">{cell.affiliated_cell}</h3>
               <Badge tone={cell.total_links >= 20 ? 'red' : cell.total_links > 0 ? 'amber' : 'neutral'}>
                 {cell.total_links} رابط
               </Badge>

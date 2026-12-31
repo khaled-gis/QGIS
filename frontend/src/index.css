@@ -9,7 +9,13 @@
 
 body {
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.leaflet-container {
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
 }
 
 /* Smooth tile cross-fade when switching basemaps */

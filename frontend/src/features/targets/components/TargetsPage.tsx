@@ -133,9 +133,9 @@ export function TargetsPage() {
         </div>
       </div>
 
-      <Card className="flex flex-wrap items-center gap-3 p-3">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
+      <Card className="flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="relative w-full min-w-0 sm:min-w-[220px] sm:flex-1">
+          <Search className="absolute start-3 top-3 h-4 w-4 text-slate-400 sm:top-2.5" />
           <Input
             className="ps-9"
             placeholder="بحث بالرمز، الاسم، الخلية، المنطقة..."
@@ -147,6 +147,7 @@ export function TargetsPage() {
           />
         </div>
         <Select
+          className="w-full sm:w-auto"
           value={status}
           onChange={(e) => {
             setStatus(e.target.value);
@@ -170,53 +171,101 @@ export function TargetsPage() {
             ))}
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-sm">
-              <thead className="bg-slate-50 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-                {table.getHeaderGroups().map((hg) => (
-                  <tr key={hg.id}>
-                    {hg.headers.map((h) => (
-                      <th key={h.id} className="px-4 py-3 text-start font-bold">
-                        {flexRender(h.column.columnDef.header, h.getContext())}
-                      </th>
-                    ))}
-                  </tr>
-                ))}
-              </thead>
-              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {table.getRowModel().rows.length === 0 ? (
-                  <tr>
-                    <td colSpan={columns.length} className="px-4 py-10 text-center text-xs text-slate-500">
-                      لا توجد أهداف مطابقة لخيارات البحث الحالية.
-                      {(search || status !== 'all') ? (
-                        <button
-                          type="button"
-                          onClick={() => { setSearch(''); setStatus('all'); setPage(1); }}
-                          className="ms-2 font-bold text-amber-600 hover:underline cursor-pointer"
-                        >
-                          مسح الفلاتر
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                ) : (
-                  table.getRowModel().rows.map((row) => (
-                    <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="px-4 py-2.5 text-xs">
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </td>
+          <>
+            {/* Mobile stacked cards (< 640px) */}
+            <div className="divide-y divide-slate-200 sm:hidden dark:divide-slate-800">
+              {(data?.items ?? []).length === 0 ? (
+                <div className="px-4 py-10 text-center text-xs text-slate-500">
+                  لا توجد أهداف مطابقة لخيارات البحث الحالية.
+                  {(search || status !== 'all') ? (
+                    <button
+                      type="button"
+                      onClick={() => { setSearch(''); setStatus('all'); setPage(1); }}
+                      className="ms-2 font-bold text-amber-600 hover:underline cursor-pointer"
+                    >
+                      مسح الفلاتر
+                    </button>
+                  ) : null}
+                </div>
+              ) : (
+                (data?.items ?? []).map((t) => (
+                  <div key={t.person_id} className="space-y-2 p-3.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <Link
+                        to={`/targets/${t.person_id}`}
+                        className="min-w-0 break-words text-sm font-extrabold text-sky-700 hover:underline dark:text-sky-400"
+                      >
+                        #{t.person_id} · {t.full_name || t.code}
+                      </Link>
+                      <StatusBadge status={t.target_status} />
+                    </div>
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600 dark:text-slate-300">
+                      <span>الدور: <strong>{t.role}</strong></span>
+                      <span>الخلية: <strong>{t.affiliated_cell || '—'}</strong></span>
+                      <span>الجنسية: <strong>{t.nationality || '—'}</strong></span>
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge tone={t.actual_total_links >= 10 ? 'red' : t.actual_total_links > 0 ? 'amber' : 'neutral'}>
+                        {t.actual_total_links} ({t.actual_event_links}ح / {t.actual_track_links}م)
+                      </Badge>
+                      <span className="font-mono text-[11px] text-slate-500" dir="ltr">
+                        {t.last_activity_date || '—'}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Tablet/Desktop table (>= 640px) */}
+            <div className="hidden overflow-x-auto sm:block">
+              <table className="w-full min-w-[680px] text-start text-sm">
+                <thead className="bg-slate-50 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                  {table.getHeaderGroups().map((hg) => (
+                    <tr key={hg.id}>
+                      {hg.headers.map((h) => (
+                        <th key={h.id} className="whitespace-nowrap px-4 py-3 text-start font-bold">
+                          {flexRender(h.column.columnDef.header, h.getContext())}
+                        </th>
                       ))}
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  ))}
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {table.getRowModel().rows.length === 0 ? (
+                    <tr>
+                      <td colSpan={columns.length} className="px-4 py-10 text-center text-xs text-slate-500">
+                        لا توجد أهداف مطابقة لخيارات البحث الحالية.
+                        {(search || status !== 'all') ? (
+                          <button
+                            type="button"
+                            onClick={() => { setSearch(''); setStatus('all'); setPage(1); }}
+                            className="ms-2 font-bold text-amber-600 hover:underline cursor-pointer"
+                          >
+                            مسح الفلاتر
+                          </button>
+                        ) : null}
+                      </td>
+                    </tr>
+                  ) : (
+                    table.getRowModel().rows.map((row) => (
+                      <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        {row.getVisibleCells().map((cell) => (
+                          <td key={cell.id} className="px-4 py-2.5 text-xs">
+                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                          </td>
+                        ))}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {data ? (
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-3 text-xs dark:border-slate-800">
             <span>
               صفحة {data.pagination.page} من {data.pagination.totalPages}
             </span>

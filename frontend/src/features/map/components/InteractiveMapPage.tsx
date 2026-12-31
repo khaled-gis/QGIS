@@ -608,10 +608,10 @@ export function InteractiveMapPage() {
 
   if (isLoading) {
     return (
-      <div className="flex h-dvh w-screen items-center justify-center bg-slate-100 dark:bg-slate-950">
-        <div className="w-72 space-y-3 text-center">
+      <div className="flex h-dvh w-full items-center justify-center bg-slate-100 p-4 dark:bg-slate-950">
+        <div className="w-full max-w-72 space-y-3 text-center">
           <Skeleton className="mx-auto h-12 w-12 rounded-full" />
-          <Skeleton className="mx-auto h-5 w-48" />
+          <Skeleton className="mx-auto h-5 w-48 max-w-full" />
           <p className="text-xs text-slate-500">جاري تجهيز الخرائط التفاعلية...</p>
         </div>
       </div>
@@ -620,8 +620,8 @@ export function InteractiveMapPage() {
 
   if (error || !data) {
     return (
-      <div className="flex h-dvh w-screen items-center justify-center bg-slate-50 p-6 dark:bg-slate-950">
-        <div className="max-w-sm rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-xl dark:border-rose-900 dark:bg-slate-900">
+      <div className="flex h-dvh w-full items-center justify-center bg-slate-50 p-4 sm:p-6 dark:bg-slate-950">
+        <div className="w-full max-w-sm rounded-2xl border border-rose-200 bg-white p-6 text-center shadow-xl dark:border-rose-900 dark:bg-slate-900">
           <p className="font-bold text-rose-600">تعذر تحميل بيانات الخريطة</p>
           <p className="mt-1 text-xs text-slate-500">تأكد من تشغيل الخادم الخلفي.</p>
           <Button className="mt-4" onClick={() => window.location.reload()}>إعادة المحاولة</Button>
@@ -643,7 +643,7 @@ export function InteractiveMapPage() {
   const dateIndex = Math.max(0, sortedDates.indexOf(activeTimelineLimit));
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-slate-200 dark:bg-slate-950">
+    <div className="relative h-dvh w-full overflow-hidden bg-slate-200 dark:bg-slate-950">
       {/* FULL-SCREEN MAP */}
       <MapContainer
         center={[36.02, 36.75]}
@@ -810,16 +810,16 @@ export function InteractiveMapPage() {
       </MapContainer>
 
       {/* FLOATING TOP COMMAND BAR: Search + Unified Segmented Filters + Brand Badge */}
-      <div className="pointer-events-none fixed inset-x-3 top-3 z-[500] flex flex-col gap-2">
+      <div className="pointer-events-none fixed inset-x-2.5 top-[max(0.625rem,env(safe-area-inset-top))] z-[500] flex flex-col gap-2 sm:inset-x-3 sm:top-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-1 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Search Input Capsule */}
-            <div ref={searchBoxRef} className="relative w-full sm:w-[310px] md:w-[335px]">
-              <div className="flex h-11 items-center gap-1.5 rounded-2xl border border-white/80 bg-white/92 px-2 shadow-[0_8px_30px_rgba(15,23,42,0.12)] backdrop-blur-xl transition-all focus-within:border-amber-400/80 focus-within:ring-2 focus-within:ring-amber-400/20 dark:border-slate-700/80 dark:bg-slate-900/92">
+            <div ref={searchBoxRef} className="relative w-full min-w-0 sm:w-[310px] md:w-[335px]">
+              <div className="flex h-11 items-center gap-1.5 rounded-2xl border border-white/80 bg-white/92 px-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.12)] backdrop-blur-xl transition-all focus-within:border-amber-400/80 focus-within:ring-2 focus-within:ring-amber-400/20 sm:px-2 dark:border-slate-700/80 dark:bg-slate-900/92">
                 <button
                   type="button"
                   onClick={() => setMenuOpen(true)}
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-slate-100 sm:h-8 sm:w-8 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
                   aria-label="القائمة الرئيسية"
                 >
                   <Menu className="h-4.5 w-4.5" />
@@ -831,7 +831,7 @@ export function InteractiveMapPage() {
                   onFocus={() => setSearchOpen(true)}
                   onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
                   placeholder="ابحث عن موقع، لقاء، مسار، أو تاريخ..."
-                  className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
+                  className="min-w-0 flex-1 bg-transparent text-base font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none sm:text-xs dark:text-slate-100"
                 />
                 {searchQuery ? (
                   <button type="button" onClick={() => { setSearchQuery(''); setSearchOpen(false); }} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer" aria-label="مسح البحث">
@@ -1008,19 +1008,19 @@ export function InteractiveMapPage() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -12, scale: 0.98 }}
               transition={{ duration: 0.2 }}
-              className="pointer-events-auto max-w-4xl rounded-2xl border border-slate-200 bg-white/97 p-4 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/97"
+              className="gis-scroll pointer-events-auto max-h-[calc(100dvh-8.25rem)] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white/97 p-3.5 shadow-2xl backdrop-blur-xl sm:p-4 dark:border-slate-700 dark:bg-slate-900/97"
             >
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-extrabold">
-                  <Sparkles className="h-4 w-4 text-amber-500" />
-                  تصفية ذكية حسب السنة، الشهر، نوع النشاط، واسم الهدف
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2 text-xs font-extrabold sm:text-sm">
+                  <Sparkles className="h-4 w-4 shrink-0 text-amber-500" />
+                  <span className="break-words">تصفية ذكية حسب السنة، الشهر، نوع النشاط، واسم الهدف</span>
                 </div>
-                <button type="button" onClick={() => setFilterOpen(false)} className="rounded-full p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="إغلاق لوحة الفلاتر">
+                <button type="button" onClick={() => setFilterOpen(false)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-slate-100 sm:h-8 sm:w-8 dark:hover:bg-slate-800 cursor-pointer" aria-label="إغلاق لوحة الفلاتر">
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <label className="mb-1 block text-[11px] font-bold text-slate-500">عرض الكيانات</label>
                   <Select className="w-full" value={preset} onChange={(e) => setPreset(e.target.value as EntityPreset)}>
@@ -1140,14 +1140,14 @@ export function InteractiveMapPage() {
         </AnimatePresence>
       </div>
 
-      {/* FLOATING DETAILS PANEL */}
+      {/* FLOATING DETAILS PANEL: Bottom Sheet on mobile, Side Drawer on tablet/desktop */}
       <AnimatePresence>
         {selected ? (
           <motion.aside
-            initial={{ opacity: 0, x: 40 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 40 }}
-            className="fixed bottom-4 start-3 top-[104px] z-[510] flex w-[calc(100vw-1.5rem)] max-w-[360px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/98 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/98 sm:top-[76px]"
+            initial={{ opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 24 }}
+            className="fixed inset-x-2 bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-[510] flex max-h-[62dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/98 shadow-2xl backdrop-blur-xl md:inset-x-auto md:bottom-4 md:start-3 md:top-[76px] md:max-h-none md:w-[360px] dark:border-slate-700 dark:bg-slate-900/98"
           >
             <div className={cn(
               'flex items-start justify-between gap-2 p-4 text-white',
@@ -1278,12 +1278,12 @@ export function InteractiveMapPage() {
       </AnimatePresence>
 
       {/* FLOATING BOTTOM-START DOCK: 7-Basemap Switcher + Quick Layer Tools */}
-      <div className="fixed bottom-4 start-3 z-[450] flex flex-wrap items-end gap-2">
-        <div className="relative flex items-center gap-1 rounded-2xl border border-white/20 bg-slate-900/92 p-1 text-white shadow-[0_12px_36px_rgba(15,23,42,0.35)] backdrop-blur-xl">
+      <div className="fixed inset-x-2.5 bottom-[max(0.625rem,env(safe-area-inset-bottom))] z-[450] flex flex-wrap items-end gap-1.5 sm:gap-2 md:inset-x-auto md:bottom-4 md:start-3">
+        <div className="relative flex max-w-full items-center gap-1 rounded-2xl border border-white/20 bg-slate-900/92 p-1 text-white shadow-[0_12px_36px_rgba(15,23,42,0.35)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => cycleBasemap(-1)}
-            className="flex h-11 w-7 items-center justify-center rounded-xl transition-colors hover:bg-white/15 cursor-pointer"
+            className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-white/15 md:w-7 cursor-pointer"
             title="الخريطة السابقة"
             aria-label="الخريطة السابقة"
           >
@@ -1292,24 +1292,24 @@ export function InteractiveMapPage() {
           <button
             type="button"
             onClick={() => setLayersOpen((o) => !o)}
-            className="flex items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-white/10 cursor-pointer"
+            className="flex min-w-0 items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-white/10 cursor-pointer"
             aria-label="تبديل نوع الخريطة والطبقات"
           >
             <span className={`h-9 w-9 shrink-0 rounded-lg border border-white/40 bg-gradient-to-br ${currentBm.swatch} shadow-inner`} />
-            <div className="text-start leading-tight">
+            <div className="min-w-0 text-start leading-tight">
               <div className="flex items-center gap-1.5 text-[11px] font-extrabold">
-                <span>{currentBm.label}</span>
-                <span className="rounded bg-white/15 px-1 py-0.5 text-[9px] font-bold tabular-nums text-amber-300">
+                <span className="truncate">{currentBm.label}</span>
+                <span className="shrink-0 rounded bg-white/15 px-1 py-0.5 text-[9px] font-bold tabular-nums text-amber-300">
                   {currentBmIndex + 1}/{BASEMAPS.length}
                 </span>
               </div>
-              <div className="text-[9.5px] text-slate-300">{currentBm.sub}</div>
+              <div className="truncate text-[9.5px] text-slate-300">{currentBm.sub}</div>
             </div>
           </button>
           <button
             type="button"
             onClick={() => cycleBasemap(1)}
-            className="flex h-11 w-7 items-center justify-center rounded-xl transition-colors hover:bg-white/15 cursor-pointer"
+            className="flex h-11 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-white/15 md:w-7 cursor-pointer"
             title="الخريطة التالية"
             aria-label="الخريطة التالية"
           >
@@ -1322,13 +1322,13 @@ export function InteractiveMapPage() {
                 initial={{ opacity: 0, y: 12, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 12, scale: 0.96 }}
-                className="absolute bottom-[64px] start-0 w-[345px] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200/90 bg-white/98 p-3.5 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/98 dark:text-slate-100"
+                className="gis-scroll absolute bottom-[62px] start-0 max-h-[60dvh] w-[min(21.5rem,calc(100vw-1.25rem))] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/98 p-3 text-slate-900 shadow-2xl backdrop-blur-xl sm:p-3.5 dark:border-slate-700 dark:bg-slate-900/98 dark:text-slate-100"
               >
                 <div className="mb-2 flex items-center justify-between text-xs font-extrabold">
                   <span>أنواع الخرائط (7 أنماط متسلسلة)</span>
                   <span className="text-[10px] font-normal text-slate-400">اضغط للتبديل</span>
                 </div>
-                <div className="grid grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                   {BASEMAPS.map((bm) => {
                     const active = ui.basemap === bm.id;
                     return (
@@ -1375,7 +1375,7 @@ export function InteractiveMapPage() {
         </div>
 
         {/* Sleek Unified Quick Tools Capsule */}
-        <div className="inline-flex h-[52px] items-center gap-1 rounded-2xl border border-white/80 bg-white/92 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/92">
+        <div className="gis-scroll inline-flex h-[52px] max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-white/80 bg-white/92 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/92">
           <button
             type="button"
             onClick={() => setTimelineOpen((o) => !o)}
@@ -1446,14 +1446,14 @@ export function InteractiveMapPage() {
         ) : null}
       </div>
 
-      {/* Collapsible Timeline Slider */}
+      {/* Collapsible Timeline Slider (stacked cleanly above bottom dock on mobile) */}
       <AnimatePresence>
         {timelineOpen ? (
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 18 }}
-            className="fixed bottom-4 left-1/2 z-[460] flex w-[92vw] max-w-lg -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white/98 px-4 py-2 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/98"
+            className="fixed bottom-[calc(8.25rem+env(safe-area-inset-bottom))] left-1/2 z-[460] flex w-[calc(100vw-1.25rem)] max-w-lg -translate-x-1/2 items-center gap-2 rounded-full border border-slate-200 bg-white/98 px-3 py-2 shadow-2xl backdrop-blur-xl sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:px-4 md:bottom-4 dark:border-slate-700 dark:bg-slate-900/98"
           >
             <Button size="sm" onClick={() => setIsPlaying((p) => !p)}>
               {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
@@ -1474,8 +1474,8 @@ export function InteractiveMapPage() {
         ) : null}
       </AnimatePresence>
 
-      {/* FLOATING BOTTOM-END: Unified Zoom/View Controls + Brand Credit */}
-      <div className="fixed bottom-6 end-3 z-[450] flex items-end gap-2">
+      {/* FLOATING ZOOM/VIEW CONTROLS: Upper-end on phones (zero bottom dock overlap), bottom-end on md+ */}
+      <div className="fixed end-2.5 top-[calc(7.6rem+env(safe-area-inset-top))] z-[450] flex items-end gap-2 md:bottom-6 md:end-3 md:top-auto">
         <div className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-white/88 px-3 py-1.5 text-[10.5px] font-extrabold text-slate-800 shadow-lg backdrop-blur-md md:flex dark:border-slate-700/80 dark:bg-slate-900/88 dark:text-slate-100">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
           <span>خالد نظم المعلومات الجغرافية (GIS)</span>
@@ -1484,12 +1484,12 @@ export function InteractiveMapPage() {
         </div>
 
         <div className="flex flex-col items-center rounded-2xl border border-white/80 bg-white/92 p-1 shadow-[0_12px_32px_rgba(15,23,42,0.18)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/92">
-          <button type="button" onClick={() => mapRef.current?.zoomIn()} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="تكبير" title="تكبير"><Plus className="h-4 w-4" /></button>
+          <button type="button" onClick={() => mapRef.current?.zoomIn()} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 md:h-8 md:w-8 dark:hover:bg-slate-800 cursor-pointer" aria-label="تكبير" title="تكبير"><Plus className="h-4 w-4" /></button>
           <div className="my-0.5 text-[9.5px] font-extrabold tabular-nums text-slate-400" dir="ltr">Z{zoom}</div>
-          <button type="button" onClick={() => mapRef.current?.zoomOut()} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="تصغير" title="تصغير"><Minus className="h-4 w-4" /></button>
+          <button type="button" onClick={() => mapRef.current?.zoomOut()} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 md:h-8 md:w-8 dark:hover:bg-slate-800 cursor-pointer" aria-label="تصغير" title="تصغير"><Minus className="h-4 w-4" /></button>
           <div className="my-1 h-px w-5 bg-slate-200 dark:bg-slate-700" />
-          <button type="button" onClick={() => mapRef.current?.flyTo([36.02, 36.75], 10, { duration: 0.7 })} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer" title="التركيز على إدلب" aria-label="التركيز على إدلب"><Crosshair className="h-4 w-4 text-rose-600" /></button>
-          <button type="button" onClick={() => mapRef.current?.flyTo([35.0, 38.5], 7, { duration: 0.8 })} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-sky-50 dark:hover:bg-sky-500/15 cursor-pointer" title="سوريا كاملة" aria-label="سوريا كاملة"><Compass className="h-4 w-4 text-sky-600" /></button>
+          <button type="button" onClick={() => mapRef.current?.flyTo([36.02, 36.75], 10, { duration: 0.7 })} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-rose-50 md:h-8 md:w-8 dark:hover:bg-rose-500/15 cursor-pointer" title="التركيز على إدلب" aria-label="التركيز على إدلب"><Crosshair className="h-4 w-4 text-rose-600" /></button>
+          <button type="button" onClick={() => mapRef.current?.flyTo([35.0, 38.5], 7, { duration: 0.8 })} className="flex h-10 w-10 items-center justify-center rounded-xl transition-colors hover:bg-sky-50 md:h-8 md:w-8 dark:hover:bg-sky-500/15 cursor-pointer" title="سوريا كاملة" aria-label="سوريا كاملة"><Compass className="h-4 w-4 text-sky-600" /></button>
         </div>
       </div>
 
@@ -1503,7 +1503,7 @@ export function InteractiveMapPage() {
               animate={{ x: 0 }}
               exit={{ x: ui.dir === 'rtl' ? 320 : -320 }}
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-              className="fixed inset-y-0 start-0 z-[610] flex w-72 flex-col bg-white shadow-2xl dark:bg-slate-900"
+              className="fixed inset-y-0 start-0 z-[610] flex w-[min(18rem,calc(100vw-2.5rem))] flex-col bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl dark:bg-slate-900"
             >
               <div className="flex items-center justify-between border-b border-slate-200 bg-slate-900 p-4 text-white dark:border-slate-800">
                 <div className="flex items-center gap-2.5">

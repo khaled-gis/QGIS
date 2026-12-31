@@ -1,8 +1,16 @@
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: 'QGIS PRO API',
   description: 'Next.js App Router Backend API with MongoDB & Mongoose',
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0f172a',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

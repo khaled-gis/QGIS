@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -45,6 +46,18 @@ export function AppLayout() {
     navigate('/login');
   };
 
+  // Close mobile sidebar drawer on Escape
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && window.innerWidth < 1024) {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sidebarOpen, setSidebarOpen]);
+
   return (
     <div className="flex min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Mobile Sidebar Backdrop */}
@@ -59,8 +72,8 @@ export function AppLayout() {
       {/* Sidebar */}
       <aside
         className={cn(
-          'fixed inset-y-0 start-0 z-40 flex flex-col border-e border-slate-200 bg-white transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 lg:static',
-          sidebarOpen ? 'w-64 translate-x-0' : 'w-0 -translate-x-full overflow-hidden lg:w-16 lg:translate-x-0',
+          'fixed inset-y-0 start-0 z-40 flex flex-col border-e border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] transition-all duration-200 dark:border-slate-800 dark:bg-slate-900 lg:static lg:pb-0 lg:pt-0',
+          sidebarOpen ? 'w-[min(16rem,calc(100vw-2.5rem))] translate-x-0 lg:w-64' : 'w-0 -translate-x-full overflow-hidden lg:w-16 lg:translate-x-0',
         )}
       >
         <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-4 dark:border-slate-800">
@@ -122,7 +135,7 @@ export function AppLayout() {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
+        <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-2 border-b border-slate-200 bg-white/90 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:px-6 lg:px-8 dark:border-slate-800 dark:bg-slate-900/90">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
@@ -164,7 +177,7 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6">
+        <main className="min-w-0 flex-1 px-4 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5 lg:px-8 lg:py-6">
           <Outlet />
         </main>
       </div>
