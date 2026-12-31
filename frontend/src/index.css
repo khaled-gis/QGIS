@@ -18,6 +18,11 @@ body {
   touch-action: pan-x pan-y;
 }
 
+/* Remove harsh browser default black focus box when clicking SVG polylines/markers */
+.leaflet-interactive:focus {
+  outline: none;
+}
+
 /* Smooth tile cross-fade when switching basemaps */
 .leaflet-tile {
   transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
