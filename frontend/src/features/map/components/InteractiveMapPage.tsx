@@ -101,9 +101,9 @@ type SearchHit =
   | { kind: 'track'; id: string; title: string; subtitle: string; date?: string | null; item: TrackRecord };
 
 const BASEMAPS: Array<{ id: BasemapMode; label: string; sub: string; swatch: string }> = [
-  { id: 'flat', label: 'فاتحة بسيطة', sub: 'بدون ارتفاعات', swatch: 'from-slate-50 via-stone-100 to-sky-50' },
-  { id: 'osm', label: 'الشوارع', sub: 'OpenStreetMap', swatch: 'from-emerald-100 via-sky-100 to-amber-100' },
+  { id: 'osm', label: 'الشوارع', sub: 'OpenStreetMap · افتراضية', swatch: 'from-emerald-100 via-sky-100 to-amber-100' },
   { id: 'topo', label: 'ارتفاعات', sub: 'OpenTopoMap', swatch: 'from-emerald-200 via-amber-200 to-stone-300' },
+  { id: 'flat', label: 'فاتحة بسيطة', sub: 'بدون ارتفاعات', swatch: 'from-slate-50 via-stone-100 to-sky-50' },
   { id: 'satellite', label: 'قمر صناعي', sub: 'Esri Imagery', swatch: 'from-emerald-900 via-stone-700 to-slate-900' },
   { id: 'hybrid', label: 'هجين', sub: 'قمر + أسماء', swatch: 'from-teal-900 via-slate-700 to-amber-900' },
   { id: 'atlas', label: 'أطلس عربي', sub: 'محافظات سوريا', swatch: 'from-lime-100 via-rose-100 to-amber-100' },
@@ -201,6 +201,7 @@ export function InteractiveMapPage() {
   const ui = useUiStore();
   const { user, logout } = useAuth();
   const mapRef = useRef<L.Map | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const [zoom, setZoom] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -232,9 +233,17 @@ export function InteractiveMapPage() {
 
   const { data, isLoading, error } = useMapGeoJson();
 
-  // Keyboard accessibility: Escape closes open overlays
+  // Keyboard accessibility: "/" focuses search, Escape closes open overlays
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping = target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+      if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchOpen(true);
+        return;
+      }
       if (e.key !== 'Escape') return;
       if (searchOpen) setSearchOpen(false);
       else if (menuOpen) setMenuOpen(false);
@@ -566,14 +575,23 @@ export function InteractiveMapPage() {
     );
   }
 
-  const currentBm = BASEMAPS.find((b) => b.id === ui.basemap) ?? BASEMAPS[0];
+  const currentBmIndex = Math.max(0, BASEMAPS.findIndex((b) => b.id === ui.basemap));
+  const currentBm = BASEMAPS[currentBmIndex] ?? BASEMAPS[0];
+  const anyLabelsOn = ui.showTargetLabels || ui.showEventLabels || ui.showTrackLabels;
+  const toggleAllLabels = () => {
+    const next = !anyLabelsOn;
+    if (ui.showTargetLabels !== next) ui.toggleLayer('showTargetLabels');
+    if (ui.showEventLabels !== next) ui.toggleLayer('showEventLabels');
+    if (ui.showTrackLabels !== next) ui.toggleLayer('showTrackLabels');
+    toast.info(next ? 'تم إظهار التسميات' : 'تم إخفاء التسميات لعرض أنقى', { duration: 1300 });
+  };
   const dateIndex = Math.max(0, sortedDates.indexOf(activeTimelineLimit));
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-slate-200 dark:bg-slate-950">
       {/* FULL-SCREEN MAP */}
       <MapContainer
-        center={[36.12, 36.68]}
+        center={[36.02, 36.75]}
         zoom={10}
         zoomControl={false}
         className="z-0 h-full w-full"
@@ -672,7 +690,7 @@ export function InteractiveMapPage() {
               }}
               eventHandlers={{ click: () => setSelected({ kind: 'track', item: tr }) }}
             >
-              <Tooltip sticky direction="top">
+              <Tooltip sticky direction="top" className="gis-hover-tooltip">
                 مسار #{tr.track_id}: {tr.driver_name || 'غير محدد'} ({tr.calc_length_km} كم) · {tr.track_date}
               </Tooltip>
             </Polyline>
@@ -696,7 +714,7 @@ export function InteractiveMapPage() {
                 pathOptions={{ fillColor: statusColor(t.target_status), fillOpacity: 0.95, color: '#ffffff', weight: isSel ? 3 : 1.6 }}
                 eventHandlers={{ click: () => { setSelected({ kind: 'target', item: t }); flyToPoint(t.geom_lat, t.geom_lng, 12); } }}
               >
-                <Tooltip direction="top">
+                <Tooltip direction="top" className="gis-hover-tooltip">
                   ● {t.code} ({t.target_status}) {t.last_activity_date ? `· ${t.last_activity_date}` : ''}
                 </Tooltip>
               </CircleMarker>
@@ -721,7 +739,7 @@ export function InteractiveMapPage() {
               }}
               eventHandlers={{ click: () => { setSelected({ kind: 'event', item: e }); flyToPoint(e.geom_lat, e.geom_lng, 12); } }}
             >
-              <Tooltip direction="top">
+              <Tooltip direction="top" className="gis-hover-tooltip">
                 {isRec ? '★' : '◆'} {e.event_title} · {e.event_date}
               </Tooltip>
             </CircleMarker>
@@ -732,139 +750,198 @@ export function InteractiveMapPage() {
         <LabelDeclutterLayer
           items={declutterItems}
           showDates={ui.showDatesInLabels}
-          maxLabels={zoom >= 13 ? 70 : zoom >= 11 ? 45 : 22}
+          maxLabels={zoom >= 13 ? 65 : zoom >= 11 ? 38 : 20}
         />
       </MapContainer>
 
-      {/* FLOATING TOP BAR: Search + Preset Chips + Filter Button */}
+      {/* FLOATING TOP COMMAND BAR: Search + Unified Segmented Filters + Brand Badge */}
       <div className="pointer-events-none fixed inset-x-3 top-3 z-[500] flex flex-col gap-2">
-        <div className="pointer-events-auto flex flex-wrap items-start gap-2">
-          {/* Search Input */}
-          <div className="relative w-full sm:w-[355px]">
-            <div className="flex h-12 items-center gap-2 rounded-full border border-slate-200/90 bg-white/95 px-3 shadow-xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/95">
-              <button
-                type="button"
-                onClick={() => setMenuOpen(true)}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
-                aria-label="القائمة"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-              <input
-                type="text"
-                value={searchQuery}
-                onFocus={() => setSearchOpen(true)}
-                onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
-                placeholder="ابحث عن موقع، لقاء، مسار، أو تاريخ..."
-                className="flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
-              />
-              {searchQuery ? (
-                <button type="button" onClick={() => { setSearchQuery(''); setSearchOpen(false); }} className="rounded-full p-1 text-slate-400 hover:bg-slate-100 cursor-pointer">
-                  <X className="h-4 w-4" />
+        <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-1 flex-wrap items-center gap-2">
+            {/* Search Input Capsule */}
+            <div className="relative w-full sm:w-[310px] md:w-[335px]">
+              <div className="flex h-11 items-center gap-1.5 rounded-2xl border border-white/80 bg-white/92 px-2 shadow-[0_8px_30px_rgba(15,23,42,0.12)] backdrop-blur-xl transition-all focus-within:border-amber-400/80 focus-within:ring-2 focus-within:ring-amber-400/20 dark:border-slate-700/80 dark:bg-slate-900/92">
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(true)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
+                  aria-label="القائمة الرئيسية"
+                >
+                  <Menu className="h-4.5 w-4.5" />
                 </button>
-              ) : (
-                <Search className="me-1 h-4 w-4 text-slate-400" />
-              )}
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onFocus={() => setSearchOpen(true)}
+                  onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
+                  placeholder="ابحث عن موقع، لقاء، مسار، أو تاريخ..."
+                  className="min-w-0 flex-1 bg-transparent text-xs font-semibold text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none dark:text-slate-100"
+                />
+                {searchQuery ? (
+                  <button type="button" onClick={() => { setSearchQuery(''); setSearchOpen(false); }} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 cursor-pointer" aria-label="مسح البحث">
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                ) : (
+                  <div className="flex items-center gap-1 pe-1">
+                    <kbd className="hidden rounded-md border border-slate-200 bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-400 sm:inline-block dark:border-slate-700 dark:bg-slate-800">/</kbd>
+                    <Search className="h-4 w-4 text-slate-400" />
+                  </div>
+                )}
+              </div>
+
+              <AnimatePresence>
+                {searchOpen && searchQuery.trim().length > 0 ? (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                    className="gis-scroll absolute inset-x-0 top-13 max-h-80 overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/98 p-1.5 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/98"
+                  >
+                    {searchResults.length === 0 ? (
+                      <div className="p-4 text-center text-xs text-slate-500">لا توجد نتائج مطابقة</div>
+                    ) : (
+                      searchResults.map((hit) => (
+                        <button
+                          key={hit.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchOpen(false);
+                            setSearchQuery(hit.title);
+                            if (hit.kind === 'track') {
+                              setSelected({ kind: 'track', item: hit.item });
+                              flyToTrack(hit.item);
+                            } else {
+                              setSelected(hit.kind === 'target' ? { kind: 'target', item: hit.item } : { kind: 'event', item: hit.item });
+                              flyToPoint(hit.item.geom_lat, hit.item.geom_lng, 13);
+                            }
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        >
+                          <div className={cn(
+                            'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl',
+                            hit.kind === 'target' ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : hit.kind === 'event' ? 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' : 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300',
+                          )}>
+                            {hit.kind === 'target' ? <MapPin className="h-4 w-4" /> : hit.kind === 'event' ? <Calendar className="h-4 w-4" /> : <RouteIcon className="h-4 w-4" />}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-bold">{hit.title}</div>
+                            <div className="truncate text-[11px] text-slate-500">{hit.subtitle}</div>
+                          </div>
+                          {hit.date ? <span className="font-mono text-[10px] text-slate-400" dir="ltr">{hit.date}</span> : null}
+                        </button>
+                      ))
+                    )}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
             </div>
 
-            <AnimatePresence>
-              {searchOpen && searchQuery.trim().length > 0 ? (
-                <motion.div
-                  initial={{ opacity: 0, y: -6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  className="mt-2 max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white/98 p-1.5 shadow-2xl backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/98"
-                >
-                  {searchResults.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-slate-500">لا توجد نتائج مطابقة</div>
-                  ) : (
-                    searchResults.map((hit) => (
-                      <button
-                        key={hit.id}
-                        type="button"
-                        onClick={() => {
-                          setSearchOpen(false);
-                          setSearchQuery(hit.title);
-                          if (hit.kind === 'track') {
-                            setSelected({ kind: 'track', item: hit.item });
-                            flyToTrack(hit.item);
-                          } else {
-                            setSelected(hit.kind === 'target' ? { kind: 'target', item: hit.item } : { kind: 'event', item: hit.item });
-                            flyToPoint(hit.item.geom_lat, hit.item.geom_lng, 13);
-                          }
-                        }}
-                        className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                      >
-                        <div className={cn(
-                          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
-                          hit.kind === 'target' ? 'bg-rose-100 text-rose-700' : hit.kind === 'event' ? 'bg-violet-100 text-violet-700' : 'bg-sky-100 text-sky-700',
+            {/* Unified Segmented Entity Switcher + Advanced Filter Trigger */}
+            <div className="gis-scroll flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
+              <div className="inline-flex h-11 shrink-0 items-center gap-0.5 rounded-2xl border border-white/80 bg-white/90 p-1 shadow-[0_8px_30px_rgba(15,23,42,0.1)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/90">
+                {(
+                  [
+                    { id: 'all', label: 'الكل', dot: 'bg-amber-400' },
+                    { id: 'targets_only', label: 'مواقع', count: visibleTargets.length, dot: 'bg-rose-500' },
+                    { id: 'events_only', label: 'أحداث', count: visibleEvents.length, dot: 'bg-violet-500' },
+                    { id: 'receipts_only', label: 'استلام', icon: '★', dot: 'bg-amber-500' },
+                    { id: 'tracks_only', label: 'مسارات', count: visibleTracks.length, dot: 'bg-sky-500' },
+                  ] as Array<{ id: EntityPreset; label: string; count?: number; icon?: string; dot: string }>
+                ).map((chip) => {
+                  const active = preset === chip.id;
+                  return (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() => setPreset(chip.id)}
+                      className={cn(
+                        'relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-[11.5px] font-bold transition-colors cursor-pointer',
+                        active
+                          ? 'text-amber-300 dark:text-slate-950'
+                          : 'text-slate-700 hover:text-slate-950 dark:text-slate-200 dark:hover:text-white',
+                      )}
+                    >
+                      {active ? (
+                        <motion.span
+                          layoutId="active-preset-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                          className="absolute inset-0 rounded-xl bg-slate-900 shadow-sm dark:bg-amber-400"
+                        />
+                      ) : null}
+                      <span className={cn('relative z-10 h-2 w-2 rounded-full', active ? 'bg-amber-400 dark:bg-slate-950' : chip.dot)} />
+                      <span className="relative z-10">{chip.label}{chip.icon ? ` ${chip.icon}` : ''}</span>
+                      {typeof chip.count === 'number' ? (
+                        <span className={cn(
+                          'relative z-10 rounded-full px-1.5 py-0.5 text-[10px] font-extrabold tabular-nums leading-none',
+                          active ? 'bg-white/15 text-white dark:bg-slate-950/15 dark:text-slate-950' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
                         )}>
-                          {hit.kind === 'target' ? <MapPin className="h-4 w-4" /> : hit.kind === 'event' ? <Calendar className="h-4 w-4" /> : <RouteIcon className="h-4 w-4" />}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-xs font-bold">{hit.title}</div>
-                          <div className="truncate text-[11px] text-slate-500">{hit.subtitle}</div>
-                        </div>
-                        {hit.date ? <span className="font-mono text-[10px] text-slate-400" dir="ltr">{hit.date}</span> : null}
-                      </button>
-                    ))
-                  )}
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </div>
+                          {chip.count}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
 
-          {/* Filter Drawer Trigger + Live Counters */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5 sm:pt-1.5">
-            <Button
-              size="sm"
-              variant={filterOpen || activeFiltersCount > 0 ? 'default' : 'outline'}
-              className="h-9 rounded-full shadow-lg"
-              onClick={() => setFilterOpen((o) => !o)}
-            >
-              <Filter className="h-3.5 w-3.5" />
-              فلاتر متقدمة
-              {activeFiltersCount > 0 ? (
-                <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold text-slate-950">
-                  {activeFiltersCount}
-                </span>
-              ) : null}
-            </Button>
-
-            {/* Quick Entity Preset Chips */}
-            {(
-              [
-                { id: 'all', label: 'الكل' },
-                { id: 'targets_only', label: `مواقع (${visibleTargets.length})` },
-                { id: 'events_only', label: `أحداث (${visibleEvents.length})` },
-                { id: 'receipts_only', label: 'استلام ★' },
-                { id: 'tracks_only', label: `مسارات (${visibleTracks.length})` },
-              ] as Array<{ id: EntityPreset; label: string }>
-            ).map((chip) => (
               <button
-                key={chip.id}
                 type="button"
-                onClick={() => setPreset(chip.id)}
+                onClick={() => setFilterOpen((o) => !o)}
                 className={cn(
-                  'relative h-9 rounded-full border px-3.5 text-xs font-bold shadow-md transition-colors cursor-pointer',
-                  preset === chip.id
-                    ? 'border-slate-900 bg-slate-900 text-amber-400 dark:border-amber-400 dark:bg-amber-400 dark:text-slate-950'
-                    : 'border-slate-200 bg-white/95 text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/95 dark:text-slate-200',
+                  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 text-xs font-bold shadow-[0_8px_30px_rgba(15,23,42,0.1)] backdrop-blur-xl transition-all cursor-pointer',
+                  filterOpen || activeFiltersCount > 0
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-amber-400 dark:bg-amber-400 dark:text-slate-950'
+                    : 'border-white/80 bg-white/92 text-slate-800 hover:bg-white dark:border-slate-700/80 dark:bg-slate-900/92 dark:text-slate-100',
                 )}
               >
-                {chip.label}
+                <Filter className="h-3.5 w-3.5" />
+                <span>فلاتر</span>
+                {activeFiltersCount > 0 ? (
+                  <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-extrabold leading-none text-slate-950 dark:bg-slate-950 dark:text-amber-300">
+                    {activeFiltersCount}
+                  </span>
+                ) : null}
               </button>
-            ))}
 
-            {activeFiltersCount > 0 ? (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="inline-flex h-9 items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-3 text-xs font-bold text-rose-700 shadow-md hover:bg-rose-100 cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" /> مسح الكل
-              </button>
-            ) : null}
+              {activeFiltersCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={clearAllFilters}
+                  className="inline-flex h-11 shrink-0 items-center gap-1 rounded-2xl border border-rose-200 bg-rose-50/95 px-3 text-xs font-bold text-rose-700 shadow-lg backdrop-blur-xl transition-colors hover:bg-rose-100 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" /> مسح
+                </button>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Right Brand Emblem + Quick Theme & Dashboard */}
+          <div className="hidden h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-white/80 bg-slate-900/92 px-2.5 text-white shadow-[0_8px_30px_rgba(15,23,42,0.2)] backdrop-blur-xl xl:flex">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 shadow-sm">
+              <Compass className="h-4 w-4" />
+            </div>
+            <div className="pe-1 text-start leading-tight">
+              <div className="text-[11px] font-extrabold tracking-tight text-white">خالد نظم المعلومات الجغرافية</div>
+              <div className="text-[9.5px] font-bold text-amber-400" dir="ltr">(GIS) Interactive Atlas</div>
+            </div>
+            <div className="h-5 w-px bg-white/15" />
+            <Link
+              to="/dashboard"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+              title="لوحة الإحصاءات"
+              aria-label="لوحة الإحصاءات"
+            >
+              <LayoutDashboard className="h-4 w-4" />
+            </Link>
+            <button
+              type="button"
+              onClick={ui.toggleTheme}
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-slate-300 transition-colors hover:bg-white/10 hover:text-amber-300 cursor-pointer"
+              title={ui.theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
+              aria-label="تبديل المظهر"
+            >
+              {ui.theme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
           </div>
         </div>
 
@@ -1040,7 +1117,7 @@ export function InteractiveMapPage() {
               </button>
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-4 text-xs">
+            <div className="gis-scroll flex-1 space-y-3 overflow-y-auto p-4 text-xs">
               {selected.kind === 'target' ? (
                 <>
                   <div className="flex flex-wrap gap-1.5">
@@ -1145,33 +1222,41 @@ export function InteractiveMapPage() {
         ) : null}
       </AnimatePresence>
 
-      {/* FLOATING BOTTOM-LEFT: 7-Basemap Animated Switcher + Sequential Next/Prev */}
-      <div className="fixed bottom-4 start-3 z-[450] flex items-end gap-2">
-        <div className="relative flex items-center gap-1 rounded-2xl border-2 border-white bg-slate-900/92 p-1 text-white shadow-2xl backdrop-blur-md">
+      {/* FLOATING BOTTOM-START DOCK: 7-Basemap Switcher + Quick Layer Tools */}
+      <div className="fixed bottom-4 start-3 z-[450] flex flex-wrap items-end gap-2">
+        <div className="relative flex items-center gap-1 rounded-2xl border border-white/20 bg-slate-900/92 p-1 text-white shadow-[0_12px_36px_rgba(15,23,42,0.35)] backdrop-blur-xl">
           <button
             type="button"
             onClick={() => cycleBasemap(-1)}
-            className="flex h-12 w-7 items-center justify-center rounded-xl hover:bg-white/15 cursor-pointer"
+            className="flex h-11 w-7 items-center justify-center rounded-xl transition-colors hover:bg-white/15 cursor-pointer"
             title="الخريطة السابقة"
+            aria-label="الخريطة السابقة"
           >
             <ChevronRight className="h-4 w-4" />
           </button>
           <button
             type="button"
             onClick={() => setLayersOpen((o) => !o)}
-            className="flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-white/10 cursor-pointer"
+            className="flex items-center gap-2 rounded-xl px-2 py-1 transition-colors hover:bg-white/10 cursor-pointer"
+            aria-label="تبديل نوع الخريطة والطبقات"
           >
-            <span className={`h-10 w-10 rounded-lg border border-white/40 bg-gradient-to-br ${currentBm.swatch}`} />
-            <div className="text-start">
-              <div className="text-[11px] font-extrabold">{currentBm.label}</div>
+            <span className={`h-9 w-9 shrink-0 rounded-lg border border-white/40 bg-gradient-to-br ${currentBm.swatch} shadow-inner`} />
+            <div className="text-start leading-tight">
+              <div className="flex items-center gap-1.5 text-[11px] font-extrabold">
+                <span>{currentBm.label}</span>
+                <span className="rounded bg-white/15 px-1 py-0.5 text-[9px] font-bold tabular-nums text-amber-300">
+                  {currentBmIndex + 1}/{BASEMAPS.length}
+                </span>
+              </div>
               <div className="text-[9.5px] text-slate-300">{currentBm.sub}</div>
             </div>
           </button>
           <button
             type="button"
             onClick={() => cycleBasemap(1)}
-            className="flex h-12 w-7 items-center justify-center rounded-xl hover:bg-white/15 cursor-pointer"
+            className="flex h-11 w-7 items-center justify-center rounded-xl transition-colors hover:bg-white/15 cursor-pointer"
             title="الخريطة التالية"
+            aria-label="الخريطة التالية"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -1182,7 +1267,7 @@ export function InteractiveMapPage() {
                 initial={{ opacity: 0, y: 12, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: 12, scale: 0.96 }}
-                className="absolute bottom-[68px] start-0 w-[340px] rounded-2xl border border-slate-200 bg-white/98 p-3.5 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/98 dark:text-slate-100"
+                className="absolute bottom-[64px] start-0 w-[345px] max-w-[calc(100vw-1.5rem)] rounded-2xl border border-slate-200/90 bg-white/98 p-3.5 text-slate-900 shadow-2xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/98 dark:text-slate-100"
               >
                 <div className="mb-2 flex items-center justify-between text-xs font-extrabold">
                   <span>أنواع الخرائط (7 أنماط متسلسلة)</span>
@@ -1234,20 +1319,72 @@ export function InteractiveMapPage() {
           </AnimatePresence>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setTimelineOpen((o) => !o)}
-          className="inline-flex h-11 items-center gap-1.5 rounded-full border border-slate-200 bg-white/95 px-3.5 text-xs font-bold shadow-xl hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/95 cursor-pointer"
-        >
-          <Clock className="h-4 w-4 text-amber-500" />
-          <span className="hidden sm:inline">الخط الزمني</span>
-        </button>
+        {/* Sleek Unified Quick Tools Capsule */}
+        <div className="inline-flex h-[52px] items-center gap-1 rounded-2xl border border-white/80 bg-white/92 p-1.5 shadow-[0_12px_36px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/92">
+          <button
+            type="button"
+            onClick={() => setTimelineOpen((o) => !o)}
+            className={cn(
+              'inline-flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-bold transition-colors cursor-pointer',
+              timelineOpen
+                ? 'bg-slate-900 text-amber-400 dark:bg-amber-400 dark:text-slate-950'
+                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800',
+            )}
+            title="تشغيل الخط الزمني"
+          >
+            <Clock className="h-4 w-4 text-amber-500" />
+            <span className="hidden sm:inline">الخط الزمني</span>
+          </button>
+          <div className="h-5 w-px bg-slate-200 dark:bg-slate-700" />
+          <button
+            type="button"
+            onClick={toggleAllLabels}
+            className={cn(
+              'inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[11px] font-bold transition-colors cursor-pointer',
+              anyLabelsOn
+                ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-300/60 dark:bg-amber-500/20 dark:text-amber-200'
+                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800',
+            )}
+            title="إظهار أو إخفاء جميع التسميات"
+          >
+            <Tag className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">التسميات</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => ui.toggleLayer('showDatesInLabels')}
+            className={cn(
+              'inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[11px] font-bold transition-colors cursor-pointer',
+              ui.showDatesInLabels
+                ? 'bg-sky-50 text-sky-900 ring-1 ring-sky-300/60 dark:bg-sky-500/20 dark:text-sky-200'
+                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800',
+            )}
+            title="إظهار أو إخفاء التواريخ داخل التسميات"
+          >
+            <Calendar className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">التواريخ</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => ui.toggleLayer('showCellZones')}
+            className={cn(
+              'inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-[11px] font-bold transition-colors cursor-pointer',
+              ui.showCellZones
+                ? 'bg-violet-50 text-violet-900 ring-1 ring-violet-300/60 dark:bg-violet-500/20 dark:text-violet-200'
+                : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800',
+            )}
+            title="نطاقات الخلايا"
+          >
+            <Layers className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">الخلايا</span>
+          </button>
+        </div>
 
         {focusedPerson ? (
           <button
             type="button"
             onClick={() => setFocusedPerson(null)}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full bg-amber-400 px-3.5 text-xs font-extrabold text-slate-950 shadow-xl cursor-pointer"
+            className="inline-flex h-[52px] items-center gap-1.5 rounded-2xl bg-amber-400 px-3.5 text-xs font-extrabold text-slate-950 shadow-xl cursor-pointer"
           >
             <X className="h-3.5 w-3.5" /> إلغاء تركيز: {focusedPerson.code}
           </button>
@@ -1282,12 +1419,23 @@ export function InteractiveMapPage() {
         ) : null}
       </AnimatePresence>
 
-      {/* FLOATING BOTTOM-RIGHT: Zoom & Views */}
-      <div className="fixed bottom-4 end-3 z-[450] flex flex-col gap-1.5">
-        <button type="button" onClick={() => mapRef.current?.zoomIn()} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white/95 shadow-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/95 cursor-pointer" aria-label="تكبير"><Plus className="h-4 w-4" /></button>
-        <button type="button" onClick={() => mapRef.current?.zoomOut()} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white/95 shadow-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/95 cursor-pointer" aria-label="تصغير"><Minus className="h-4 w-4" /></button>
-        <button type="button" onClick={() => mapRef.current?.flyTo([36.12, 36.68], 10, { duration: 0.7 })} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white/95 shadow-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/95 cursor-pointer" title="إدلب"><Crosshair className="h-4 w-4 text-rose-600" /></button>
-        <button type="button" onClick={() => mapRef.current?.flyTo([35.0, 38.5], 7, { duration: 0.8 })} className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white/95 shadow-md hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900/95 cursor-pointer" title="سوريا كاملة"><Compass className="h-4 w-4 text-sky-600" /></button>
+      {/* FLOATING BOTTOM-END: Unified Zoom/View Controls + Brand Credit */}
+      <div className="fixed bottom-6 end-3 z-[450] flex items-end gap-2">
+        <div className="hidden items-center gap-1.5 rounded-full border border-white/80 bg-white/88 px-3 py-1.5 text-[10.5px] font-extrabold text-slate-800 shadow-lg backdrop-blur-md md:flex dark:border-slate-700/80 dark:bg-slate-900/88 dark:text-slate-100">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          <span>خالد نظم المعلومات الجغرافية (GIS)</span>
+          <span className="text-slate-400">·</span>
+          <span className="font-mono text-[9.5px] text-slate-500" dir="ltr">WGS 84</span>
+        </div>
+
+        <div className="flex flex-col items-center rounded-2xl border border-white/80 bg-white/92 p-1 shadow-[0_12px_32px_rgba(15,23,42,0.18)] backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/92">
+          <button type="button" onClick={() => mapRef.current?.zoomIn()} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="تكبير" title="تكبير"><Plus className="h-4 w-4" /></button>
+          <div className="my-0.5 text-[9.5px] font-extrabold tabular-nums text-slate-400" dir="ltr">Z{zoom}</div>
+          <button type="button" onClick={() => mapRef.current?.zoomOut()} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="تصغير" title="تصغير"><Minus className="h-4 w-4" /></button>
+          <div className="my-1 h-px w-5 bg-slate-200 dark:bg-slate-700" />
+          <button type="button" onClick={() => mapRef.current?.flyTo([36.02, 36.75], 10, { duration: 0.7 })} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-rose-50 dark:hover:bg-rose-500/15 cursor-pointer" title="التركيز على إدلب" aria-label="التركيز على إدلب"><Crosshair className="h-4 w-4 text-rose-600" /></button>
+          <button type="button" onClick={() => mapRef.current?.flyTo([35.0, 38.5], 7, { duration: 0.8 })} className="flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:bg-sky-50 dark:hover:bg-sky-500/15 cursor-pointer" title="سوريا كاملة" aria-label="سوريا كاملة"><Compass className="h-4 w-4 text-sky-600" /></button>
+        </div>
       </div>
 
       {/* MENU DRAWER */}
@@ -1302,12 +1450,17 @@ export function InteractiveMapPage() {
               transition={{ type: 'spring', damping: 28, stiffness: 280 }}
               className="fixed inset-y-0 start-0 z-[610] flex w-72 flex-col bg-white shadow-2xl dark:bg-slate-900"
             >
-              <div className="flex items-center justify-between border-b border-slate-200 p-4 dark:border-slate-800">
-                <div>
-                  <div className="text-sm font-extrabold">أطلس سوريا وإدلب التفاعلي</div>
-                  <div className="text-[11px] text-slate-500">الأحداث · المسارات · المواقع</div>
+              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-900 p-4 text-white dark:border-slate-800">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 text-slate-950 shadow-md">
+                    <Compass className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-extrabold leading-tight">خالد نظم المعلومات الجغرافية</div>
+                    <div className="text-[10.5px] font-semibold text-amber-400">(GIS) · الأطلس التفاعلي</div>
+                  </div>
                 </div>
-                <button type="button" onClick={() => setMenuOpen(false)} className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setMenuOpen(false)} className="rounded-full bg-white/10 p-1.5 text-white hover:bg-white/20 cursor-pointer" aria-label="إغلاق القائمة"><X className="h-4 w-4" /></button>
               </div>
               <div className="flex-1 space-y-1 p-3 text-sm font-semibold">
                 <Link to="/import" onClick={() => setMenuOpen(false)} className="flex items-center gap-3 rounded-lg bg-amber-50 px-3 py-2.5 text-amber-900 hover:bg-amber-100 dark:bg-amber-500/15 dark:text-amber-300">
@@ -1330,6 +1483,9 @@ export function InteractiveMapPage() {
                     <LogOut className="h-4 w-4" /> تسجيل الخروج ({user.name})
                   </Button>
                 ) : null}
+                <div className="pt-1 text-center text-[10px] font-semibold text-slate-400">
+                  © 2026 خالد نظم المعلومات الجغرافية (GIS)
+                </div>
               </div>
             </motion.nav>
           </>

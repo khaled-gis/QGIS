@@ -143,6 +143,11 @@ export function LoginPage() {
               </motion.div>
             </div>
 
+            <div className="mx-auto mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[11px] font-bold text-amber-300">
+              <span>خالد نظم المعلومات الجغرافية</span>
+              <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-extrabold text-slate-950" dir="ltr">GIS</span>
+            </div>
+
             <h1 className="bg-gradient-to-l from-white via-amber-100 to-sky-100 bg-clip-text text-2xl font-extrabold tracking-tight text-transparent">
               أطلس سوريا وإدلب التفاعلي
             </h1>
@@ -242,6 +247,9 @@ export function LoginPage() {
                 <Lock className="h-3 w-3 text-sky-500" />
                 حماية ضد التخمين (5 محاولات / 10 د)
               </span>
+            </div>
+            <div className="border-t border-white/5 pt-3 text-center text-[10.5px] font-medium text-slate-500">
+              © 2026 خالد نظم المعلومات الجغرافية (GIS)
             </div>
           </form>
         </div>

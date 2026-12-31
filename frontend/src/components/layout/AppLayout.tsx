@@ -60,9 +60,9 @@ export function AppLayout() {
           </div>
           {sidebarOpen ? (
             <div className="min-w-0">
-              <div className="truncate text-sm font-extrabold">منصة QGIS PRO</div>
-              <div className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                تحليل الأهداف والمسارات
+              <div className="truncate text-xs font-extrabold leading-tight">خالد نظم المعلومات الجغرافية</div>
+              <div className="truncate text-[10.5px] font-semibold text-amber-600 dark:text-amber-400">
+                (GIS) · الأطلس التفاعلي
               </div>
             </div>
           ) : null}
@@ -124,9 +124,11 @@ export function AppLayout() {
               <Menu className="h-5 w-5" />
             </Button>
             <div className="hidden text-xs text-slate-500 sm:block dark:text-slate-400">
-              نظام الإحداثيات: <span className="font-bold text-slate-700 dark:text-slate-200">WGS 84</span>
+              <span className="font-extrabold text-slate-800 dark:text-slate-100">خالد نظم المعلومات الجغرافية (GIS)</span>
               {' · '}
-              النطاق الزمني: <span className="font-bold text-slate-700 dark:text-slate-200">2026-11-18 ← 2026-12-24</span>
+              الإحداثيات: <span className="font-bold text-slate-700 dark:text-slate-200">WGS 84</span>
+              {' · '}
+              <span className="font-bold text-slate-700 dark:text-slate-200" dir="ltr">2026-11-18 → 2026-12-24</span>
             </div>
           </div>
 

@@ -17,6 +17,55 @@ body {
   transition: opacity 0.35s ease-in-out;
 }
 
+/* Polished Leaflet hover tooltips (glass dark pill, zero visual clutter) */
+.leaflet-tooltip.gis-hover-tooltip {
+  background: rgba(15, 23, 42, 0.94);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  direction: rtl;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(8px);
+}
+.leaflet-tooltip.gis-hover-tooltip::before {
+  border-top-color: rgba(15, 23, 42, 0.94);
+}
+.leaflet-control-attribution {
+  font-family: var(--font-sans) !important;
+  font-size: 9px !important;
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(4px);
+  border-radius: 8px 0 0 0;
+  padding: 1px 6px !important;
+}
+.dark .leaflet-control-attribution {
+  background: rgba(15, 23, 42, 0.72) !important;
+  color: #cbd5e1 !important;
+}
+.dark .leaflet-control-attribution a {
+  color: #fbbf24 !important;
+}
+
+/* Subtle custom scrollbars inside floating drawers */
+.gis-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.gis-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.gis-scroll::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 9999px;
+}
+.gis-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
 /* Collision-free pill labels on Leaflet map */
 .gis-pill-icon {
   background: transparent;

@@ -49,7 +49,7 @@ export const useUiStore = create<UiState>((set) => ({
   theme: 'light',
   dir: 'rtl',
   sidebarOpen: true,
-  basemap: 'flat',
+  basemap: 'osm',
   showTargets: true,
   showEvents: true,
   showTracks: true,

@@ -90,7 +90,31 @@ async function run() {
       location: { type: 'Point', coordinates: [Number(e.geom_lng), Number(e.geom_lat)] },
     })),
   );
-  await TrackModel.insertMany(tracks);
+  const ensureValidLine = (line: unknown): unknown => {
+    if (!Array.isArray(line) || line.length === 0) return line;
+    const first = line[0] as number[];
+    const hasDistinct = line.some(
+      (pt) => Array.isArray(pt) && (pt[0] !== first[0] || pt[1] !== first[1]),
+    );
+    if (!hasDistinct) {
+      // MongoDB 2dsphere collapses identical vertices; add ~9 cm offset so track keeps its metadata & qa_flag
+      return [first, [Number(first[0]) + 0.000001, Number(first[1])]];
+    }
+    return line;
+  };
+
+  await TrackModel.insertMany(
+    tracks.map((t) => {
+      const geom = t.geometry as { type?: string; coordinates?: unknown } | undefined;
+      if (geom?.type === 'MultiLineString' && Array.isArray(geom.coordinates)) {
+        return { ...t, geometry: { ...geom, coordinates: geom.coordinates.map(ensureValidLine) } };
+      }
+      if (geom?.type === 'LineString' && Array.isArray(geom.coordinates)) {
+        return { ...t, geometry: { ...geom, coordinates: ensureValidLine(geom.coordinates) } };
+      }
+      return t;
+    }),
+  );
   await CellZoneModel.insertMany(cellZones);
   await EventPersonLinkModel.insertMany(eventLinks);
   await TrackPersonLinkModel.insertMany(trackLinks);

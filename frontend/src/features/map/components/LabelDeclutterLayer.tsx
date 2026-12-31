@@ -70,8 +70,8 @@ export function LabelDeclutterLayer({
         if (pt.x < -40 || pt.y < -40 || pt.x > size.x + 40 || pt.y > size.y + 40) continue;
 
         const datePart = showDates && item.date ? item.date : '';
-        const estWidth = Math.min(240, Math.max(78, item.text.length * 6.3 + (datePart ? 64 : 26)));
-        const estHeight = 23;
+        const estWidth = Math.min(220, Math.max(72, item.text.length * 5.9 + (datePart ? 58 : 22)));
+        const estHeight = 22;
 
         let chosen: { box: Box; dx: number; dy: number; cls: string } | null = null;
         for (const off of OFFSETS) {
@@ -83,9 +83,9 @@ export function LabelDeclutterLayer({
             x2: cx + estWidth / 2,
             y2: cy + estHeight / 2,
           };
-          // Keep inside viewport edges
-          if (box.x1 < 6 || box.y1 < 6 || box.x2 > size.x - 6 || box.y2 > size.y - 6) continue;
-          const collides = placed.some((b) => overlaps(box, b, 5));
+          // Keep strictly clear of top command bar and bottom switcher/dock
+          if (box.x1 < 10 || box.y1 < 68 || box.x2 > size.x - 56 || box.y2 > size.y - 78) continue;
+          const collides = placed.some((b) => overlaps(box, b, 6));
           if (!collides) {
             chosen = { box, ...off };
             break;
