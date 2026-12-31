@@ -11,6 +11,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  openExcelFile,
+  type ExcelSheetInfo,
+  type OpenedExcel,
+} from '@/features/import/lib/excelParser';
+import {
   openGpkgFile,
   type GpkgLayerInfo,
   type ImportEntity,
@@ -88,18 +93,22 @@ function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
 }
 
 const MAX_TEXT_BYTES = 5 * 1024 * 1024; // 5 MB for CSV/JSON
+const MAX_EXCEL_BYTES = 15 * 1024 * 1024; // 15 MB client-side XLSX
 const MAX_GPKG_BYTES = 50 * 1024 * 1024; // 50 MB client-side WASM SQLite
 const BATCH_SIZE = 200; // Keeps each API POST comfortably under Vercel's 4.5 MB body limit
 
 export function ImportSyncPage() {
   const qc = useQueryClient();
   const gpkgRef = useRef<OpenedGpkg | null>(null);
+  const excelRef = useRef<OpenedExcel | null>(null);
 
   const [entity, setEntity] = useState<ImportEntity>('events');
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [fileName, setFileName] = useState('');
   const [gpkgLayers, setGpkgLayers] = useState<GpkgLayerInfo[]>([]);
   const [selectedLayer, setSelectedLayer] = useState('');
+  const [excelSheets, setExcelSheets] = useState<ExcelSheetInfo[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState('');
   const [parsing, setParsing] = useState(false);
   const [progress, setProgress] = useState('');
   const [preview, setPreview] = useState<PreviewResult | null>(null);
@@ -109,6 +118,7 @@ export function ImportSyncPage() {
     return () => {
       gpkgRef.current?.close();
       gpkgRef.current = null;
+      excelRef.current = null;
     };
   }, []);
 
@@ -121,23 +131,45 @@ export function ImportSyncPage() {
     toast.success(`تم استخراج ${extracted.length} سجل من الطبقة «${layerName}»`);
   };
 
+  const extractExcelSheet = (sheetName: string, targetEntity: ImportEntity) => {
+    const opened = excelRef.current;
+    if (!opened) return;
+    const extracted = opened.extractRows(sheetName, targetEntity);
+    setRows(extracted);
+    setPreview(null);
+    toast.success(`تم استخراج ${extracted.length} سجل من ورقة «${sheetName}»`);
+  };
+
   const handleFile = async (file: File) => {
     const lower = file.name.toLowerCase();
     const isGpkg = lower.endsWith('.gpkg');
-    const maxBytes = isGpkg ? MAX_GPKG_BYTES : MAX_TEXT_BYTES;
+    const isXlsx = lower.endsWith('.xlsx');
+    const isOldXls = lower.endsWith('.xls');
+
+    if (isOldXls) {
+      toast.error('صيغة .xls القديمة غير مدعومة لأسباب أمنية — افتح الملف في Excel واحفظه بصيغة .xlsx');
+      return;
+    }
+
+    const maxBytes = isGpkg ? MAX_GPKG_BYTES : isXlsx ? MAX_EXCEL_BYTES : MAX_TEXT_BYTES;
     if (file.size > maxBytes) {
       toast.error(
         isGpkg
           ? 'حجم ملف GeoPackage يتجاوز الحد الأقصى (50 ميجابايت)'
-          : 'حجم الملف يتجاوز الحد المسموح به (5 ميجابايت)',
+          : isXlsx
+            ? 'حجم ملف Excel يتجاوز الحد الأقصى (15 ميجابايت)'
+            : 'حجم الملف يتجاوز الحد المسموح به (5 ميجابايت)',
       );
       return;
     }
 
     gpkgRef.current?.close();
     gpkgRef.current = null;
+    excelRef.current = null;
     setGpkgLayers([]);
     setSelectedLayer('');
+    setExcelSheets([]);
+    setSelectedSheet('');
     setRows([]);
     setFileName(file.name);
     setPreview(null);
@@ -169,6 +201,31 @@ export function ImportSyncPage() {
         return;
       }
 
+      if (isXlsx) {
+        const opened = await openExcelFile(file);
+        excelRef.current = opened;
+        setExcelSheets(opened.sheets);
+
+        const defaultSheet =
+          opened.sheets.find((s) => s.suggestedEntity === entity) ||
+          opened.sheets.find((s) => s.suggestedEntity !== null) ||
+          opened.sheets[0];
+
+        if (!defaultSheet) {
+          toast.error('لم يُعثر على أوراق بيانات غير فارغة داخل ملف Excel');
+          return;
+        }
+        const nextEntity = defaultSheet.suggestedEntity ?? entity;
+        setSelectedSheet(defaultSheet.sheetName);
+        setEntity(nextEntity);
+        const extracted = opened.extractRows(defaultSheet.sheetName, nextEntity);
+        setRows(extracted);
+        toast.success(
+          `فُتح ملف Excel ${file.name} محلياً (${opened.sheets.length} ورقة، استُخرج ${extracted.length} سجل من «${defaultSheet.sheetName}»)`,
+        );
+        return;
+      }
+
       const text = await file.text();
       let parsed: Array<Record<string, unknown>> = [];
       if (lower.endsWith('.json') || lower.endsWith('.geojson')) {
@@ -192,7 +249,9 @@ export function ImportSyncPage() {
       toast.error(
         isGpkg
           ? 'تعذر فتح ملف GeoPackage — تأكد أنه ملف SQLite/GPKG صالح غير تالف'
-          : 'تعذر قراءة الملف — تأكد أنه JSON أو GeoJSON أو CSV صالح',
+          : isXlsx
+            ? 'تعذر قراءة ملف Excel — تأكد أنه ملف .xlsx صالح وغير محمي بكلمة مرور'
+            : 'تعذر قراءة الملف — تأكد أنه JSON أو GeoJSON أو CSV صالح',
       );
     } finally {
       setParsing(false);
@@ -288,7 +347,7 @@ export function ImportSyncPage() {
       <div>
         <h1 className="text-xl font-extrabold sm:text-2xl">استيراد ومزامنة الجداول المباشرة</h1>
         <p className="break-words text-xs text-slate-500 sm:text-sm">
-          ارفع ملفات <code>.gpkg</code> مباشرةً من QGIS (أو <code>CSV</code> / <code>JSON</code> / <code>GeoJSON</code>) — تُقرأ وتُحوّل محلياً داخل متصفحك ثم تُدمج مع البيانات القديمة (Upsert) دون حذف أي سجل سابق.
+          ارفع ملفات <code>.gpkg</code> من QGIS أو <strong>Excel (<code>.xlsx</code>)</strong> أو <code>CSV</code> / <code>JSON</code> / <code>GeoJSON</code> — تُقرأ محلياً داخل متصفحك ثم تُدمج مع البيانات القديمة (Upsert) دون حذف أي سجل سابق.
         </p>
       </div>
 
@@ -307,10 +366,10 @@ export function ImportSyncPage() {
         <StaggerItem>
           <Card className="h-full p-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
             <div className="mb-1 flex items-center gap-2 font-extrabold">
-              <FileSpreadsheet className="h-4 w-4 text-sky-600" /> ملفات CSV / GeoJSON
+              <FileSpreadsheet className="h-4 w-4 text-sky-600" /> Excel (.xlsx) و CSV / GeoJSON
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              مناسبة للإضافات السريعة من Excel أو QGIS حتى 5 ميجابايت، مع فحص Zod لكل صف قبل الحفظ.
+              يدعم أوراق Excel المتعددة (<code>.xlsx</code> حتى 15 ميجابايت)، وتواريخ Excel التلقائية، وتطبيع الأرقام العربية وأسماء الأعمدة.
             </p>
           </Card>
         </StaggerItem>
@@ -337,6 +396,8 @@ export function ImportSyncPage() {
               setPreview(null);
               if (gpkgRef.current && selectedLayer) {
                 extractGpkgLayer(selectedLayer, next);
+              } else if (excelRef.current && selectedSheet) {
+                extractExcelSheet(selectedSheet, next);
               }
             }}
           >
@@ -352,11 +413,11 @@ export function ImportSyncPage() {
               <Upload className="h-4 w-4 shrink-0 text-amber-500" />
             )}
             <span className="truncate">
-              {fileName || 'اختر ملف GPKG أو CSV أو JSON أو GeoJSON'}
+              {fileName || 'اختر ملف GPKG أو Excel (.xlsx) أو CSV أو GeoJSON'}
             </span>
             <input
               type="file"
-              accept=".gpkg,.csv,.json,.geojson"
+              accept=".gpkg,.xlsx,.xls,.csv,.json,.geojson"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -411,6 +472,50 @@ export function ImportSyncPage() {
                       {layer.suggestedEntity ? (
                         <span className="font-bold text-amber-700 dark:text-amber-400">
                           · {layer.suggestedEntity}
+                        </span>
+                      ) : null}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Excel Multi-Sheet Picker */}
+        {excelSheets.length > 0 ? (
+          <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10">
+            <div className="flex items-center gap-1.5 font-extrabold text-emerald-900 dark:text-emerald-300">
+              <FileSpreadsheet className="h-4 w-4" /> أوراق العمل المكتشفة داخل ملف Excel ({excelSheets.length})
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {excelSheets.map((sheet) => {
+                const active = sheet.sheetName === selectedSheet;
+                return (
+                  <button
+                    key={sheet.sheetName}
+                    type="button"
+                    onClick={() => {
+                      const nextEntity = sheet.suggestedEntity ?? entity;
+                      setSelectedSheet(sheet.sheetName);
+                      setEntity(nextEntity);
+                      extractExcelSheet(sheet.sheetName, nextEntity);
+                    }}
+                    className={`rounded-lg border p-2.5 text-start transition-all cursor-pointer ${
+                      active
+                        ? 'border-emerald-500 bg-white shadow-sm ring-1 ring-emerald-400 dark:bg-slate-900'
+                        : 'border-slate-200 bg-white/70 hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-extrabold">{sheet.sheetName}</span>
+                      <Badge tone="neutral">{sheet.rowCount}</Badge>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-[10.5px] text-slate-500">
+                      <span>{sheet.columns.length} عمود</span>
+                      {sheet.suggestedEntity ? (
+                        <span className="font-bold text-emerald-700 dark:text-emerald-400">
+                          · {sheet.suggestedEntity}
                         </span>
                       ) : null}
                     </div>
