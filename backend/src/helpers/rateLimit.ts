@@ -10,6 +10,7 @@ const globalForRate = globalThis as unknown as {
 const buckets = (globalForRate.__loginRateBuckets ??= new Map<string, Bucket>());
 
 const MAX_ATTEMPTS = 5;
+const MAX_IP_ATTEMPTS = 15;
 const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 
 export interface RateLimitResult {
@@ -18,15 +19,15 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-export function checkLoginRateLimit(key: string): RateLimitResult {
+export function checkLoginRateLimit(key: string, maxAttempts = MAX_ATTEMPTS): RateLimitResult {
   const now = Date.now();
   const existing = buckets.get(key);
 
   if (!existing || now >= existing.resetAt) {
-    return { allowed: true, remaining: MAX_ATTEMPTS, retryAfterSeconds: 0 };
+    return { allowed: true, remaining: maxAttempts, retryAfterSeconds: 0 };
   }
 
-  if (existing.count >= MAX_ATTEMPTS) {
+  if (existing.count >= maxAttempts) {
     return {
       allowed: false,
       remaining: 0,
@@ -36,10 +37,12 @@ export function checkLoginRateLimit(key: string): RateLimitResult {
 
   return {
     allowed: true,
-    remaining: Math.max(0, MAX_ATTEMPTS - existing.count),
+    remaining: Math.max(0, maxAttempts - existing.count),
     retryAfterSeconds: 0,
   };
 }
+
+export { MAX_IP_ATTEMPTS };
 
 export function recordFailedLogin(key: string): void {
   const now = Date.now();

@@ -89,6 +89,22 @@ export const createEventSchema = z.object({
 
 export const updateEventSchema = createEventSchema.partial().omit({ event_id: true });
 
+const lngLatCoordSchema = z.tuple([
+  z.number().finite().min(-180).max(180),
+  z.number().finite().min(-90).max(90),
+]);
+
+const trackGeometrySchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('LineString'),
+    coordinates: z.array(lngLatCoordSchema).min(1),
+  }),
+  z.object({
+    type: z.literal('MultiLineString'),
+    coordinates: z.array(z.array(lngLatCoordSchema).min(1)).min(1),
+  }),
+]);
+
 export const createTrackSchema = z.object({
   track_id: z.coerce.number().int().positive(),
   track_name: z.string().trim().min(2).max(240),
@@ -100,10 +116,7 @@ export const createTrackSchema = z.object({
   calc_length_km: z.coerce.number().min(0).default(0),
   length_category: z.string().trim().max(60).optional(),
   track_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  geometry: z.object({
-    type: z.enum(['LineString', 'MultiLineString']),
-    coordinates: z.array(z.any()).min(1),
-  }),
+  geometry: trackGeometrySchema,
 });
 
 export const updateTrackSchema = createTrackSchema.partial().omit({ track_id: true });

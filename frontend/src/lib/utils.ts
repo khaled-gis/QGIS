@@ -48,8 +48,12 @@ export function exportToCsv<T extends Record<string, unknown>>(
   const cols =
     headers ?? Object.keys(rows[0]).map((key) => ({ key: key as keyof T, label: key }));
   const escape = (val: unknown) => {
-    const s = val === null || val === undefined ? '' : String(val);
-    return `"${s.replace(/"/g, '""')}"`;
+    const raw = val === null || val === undefined ? '' : String(val);
+    // Guard against CSV formula injection (CWE-1236) while keeping plain negative numbers intact
+    const isFormulaRisk =
+      /^[=+\-@\t\r]/.test(raw) && !(typeof val === 'number' || /^-\d+(\.\d+)?$/.test(raw));
+    const safe = isFormulaRisk ? `'${raw}` : raw;
+    return `"${safe.replace(/"/g, '""')}"`;
   };
   const csv = [
     cols.map((c) => escape(c.label)).join(','),

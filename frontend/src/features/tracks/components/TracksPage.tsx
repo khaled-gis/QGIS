@@ -79,20 +79,37 @@ export function TracksPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {(data?.items ?? []).map((tr) => (
-                  <tr key={tr.track_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-2.5 font-mono">{tr.track_id}</td>
-                    <td className="px-4 py-2.5 font-bold">{tr.driver_name || '—'}</td>
-                    <td className="px-4 py-2.5">{tr.starting_point || '—'} ← {tr.arrival_point || '—'}</td>
-                    <td className="px-4 py-2.5">{tr.mode_transport || '—'}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge tone={tr.calc_length_km > 100 ? 'red' : tr.calc_length_km >= 30 ? 'amber' : 'blue'}>
-                        {tr.calc_length_km} كم
-                      </Badge>
+                {(data?.items ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
+                      لا توجد مسارات مطابقة للبحث الحالي.
+                      {(search || mode !== 'all') ? (
+                        <button
+                          type="button"
+                          onClick={() => { setSearch(''); setMode('all'); setPage(1); }}
+                          className="ms-2 font-bold text-amber-600 hover:underline cursor-pointer"
+                        >
+                          مسح الفلاتر
+                        </button>
+                      ) : null}
                     </td>
-                    <td className="px-4 py-2.5 font-mono" dir="ltr">{tr.track_date}</td>
                   </tr>
-                ))}
+                ) : (
+                  (data?.items ?? []).map((tr) => (
+                    <tr key={tr.track_id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-2.5 font-mono">{tr.track_id}</td>
+                      <td className="px-4 py-2.5 font-bold">{tr.driver_name || '—'}</td>
+                      <td className="px-4 py-2.5">{tr.starting_point || '—'} ← {tr.arrival_point || '—'}</td>
+                      <td className="px-4 py-2.5">{tr.mode_transport || '—'}</td>
+                      <td className="px-4 py-2.5">
+                        <Badge tone={tr.calc_length_km > 100 ? 'red' : tr.calc_length_km >= 30 ? 'amber' : 'blue'}>
+                          {tr.calc_length_km} كم
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-2.5 font-mono" dir="ltr">{tr.track_date}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

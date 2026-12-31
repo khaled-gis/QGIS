@@ -286,8 +286,9 @@ export async function listTracks(filter: TracksFilter): Promise<PaginatedResult<
   };
 }
 
-export async function listCells(): Promise<CellSummary[]> {
-  const all = await fetchAllCollections();
+type AllCollections = Awaited<ReturnType<typeof fetchAllCollections>>;
+
+function computeCells(all: AllCollections): CellSummary[] {
   const zoneByName = new Map(all.cellZones.map((z) => [z.cell_name, z]));
   const grouped = new Map<string, CellSummary>();
 
@@ -314,8 +315,11 @@ export async function listCells(): Promise<CellSummary[]> {
   return Array.from(grouped.values()).sort((a, b) => b.total_links - a.total_links || b.member_count - a.member_count);
 }
 
-export async function listQaIssues(): Promise<QaIssueRecord[]> {
-  const all = await fetchAllCollections();
+export async function listCells(): Promise<CellSummary[]> {
+  return computeCells(await fetchAllCollections());
+}
+
+function computeQaIssues(all: AllCollections): QaIssueRecord[] {
   const issues: QaIssueRecord[] = [];
   for (const t of all.targets) {
     if (t.qa_flag) issues.push({ table_name: 'targets', record_id: t.person_id, label: t.code, qa_flag: t.qa_flag });
@@ -335,10 +339,15 @@ export async function listQaIssues(): Promise<QaIssueRecord[]> {
   return issues;
 }
 
+export async function listQaIssues(): Promise<QaIssueRecord[]> {
+  return computeQaIssues(await fetchAllCollections());
+}
+
 export async function getAnalyticsSummary(): Promise<AnalyticsSummary> {
+  // Single parallel DB fetch instead of 3 redundant round-trips (24 -> 8 queries!)
   const all = await fetchAllCollections();
-  const qaIssues = await listQaIssues();
-  const cells = await listCells();
+  const qaIssues = computeQaIssues(all);
+  const cells = computeCells(all);
 
   const totalTrackKm = all.tracks.reduce((acc, t) => acc + (t.calc_length_km || 0), 0);
   const avgTrackKm = all.tracks.length > 0 ? totalTrackKm / all.tracks.length : 0;

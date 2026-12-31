@@ -2,7 +2,9 @@ import type { NextRequest } from 'next/server';
 import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { requireAuth, requireRole } from '@/helpers/auth';
+import { sanitizeTrackGeometry } from '@/helpers/geometry';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import type { GeoJsonLineString, GeoJsonMultiLineString } from '@/types/gis';
 import { readJsonBody } from '@/helpers/request';
 import { TrackModel } from '@/models/Track';
 import { listTracks } from '@/services/gisService';
@@ -39,8 +41,14 @@ export async function POST(req: NextRequest) {
     }
 
     await connectDB();
+    const exists = await TrackModel.findOne({ track_id: parsed.data.track_id });
+    if (exists) return fail('معرّف المسار track_id موجود مسبقاً', 409);
+
     const created = await TrackModel.create({
       ...parsed.data,
+      geometry: sanitizeTrackGeometry(
+        parsed.data.geometry as GeoJsonLineString | GeoJsonMultiLineString,
+      ),
       track_month: parsed.data.track_date.slice(0, 7),
     });
     return ok(created, 201, 'تم إضافة المسار بنجاح');

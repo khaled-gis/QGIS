@@ -18,6 +18,10 @@ export function validationError(zodError: ZodError) {
 }
 
 export function safeServerError(err: unknown, fallback = 'حدث خطأ غير متوقع في الخادم') {
+  const code = (err as { code?: number } | null)?.code;
+  if (code === 11000) {
+    return fail('هذا السجل موجود مسبقاً (تعارض في المعرّف الفريد)', 409);
+  }
   if (process.env.NODE_ENV !== 'production') {
     console.error('[API ERROR]', err);
   } else {

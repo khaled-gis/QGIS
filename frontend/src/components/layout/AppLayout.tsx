@@ -47,6 +47,15 @@ export function AppLayout() {
 
   return (
     <div className="flex min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen ? (
+        <div
+          className="fixed inset-0 z-30 bg-slate-950/45 backdrop-blur-xs lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
+
       {/* Sidebar */}
       <aside
         className={cn(

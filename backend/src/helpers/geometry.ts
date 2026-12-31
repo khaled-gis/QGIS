@@ -72,3 +72,29 @@ export function simplifyTrackGeometry(
     coordinates: geometry.coordinates.map((line) => simplifyLine(line, tolerance)),
   };
 }
+
+/**
+ * Ensures every LineString part has at least 2 distinct vertices so MongoDB
+ * 2dsphere indexes accept degenerate 0-length tracks without losing metadata.
+ */
+function ensureValidLine(line: number[][]): number[][] {
+  if (line.length === 0) return line;
+  const first = line[0];
+  const hasDistinct = line.some((pt) => pt[0] !== first[0] || pt[1] !== first[1]);
+  if (!hasDistinct) {
+    return [first, [Number(first[0]) + 0.000001, Number(first[1])]];
+  }
+  return line;
+}
+
+export function sanitizeTrackGeometry(
+  geometry: GeoJsonMultiLineString | GeoJsonLineString,
+): GeoJsonMultiLineString | GeoJsonLineString {
+  if (geometry.type === 'LineString') {
+    return { type: 'LineString', coordinates: ensureValidLine(geometry.coordinates) };
+  }
+  return {
+    type: 'MultiLineString',
+    coordinates: geometry.coordinates.map((line) => ensureValidLine(line)),
+  };
+}

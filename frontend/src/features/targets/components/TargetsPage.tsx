@@ -103,8 +103,9 @@ export function TargetsPage() {
       toast.success('تم إضافة الهدف بنجاح');
       setOpenAdd(false);
       reset();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'يتطلب ربط MongoDB لإضافة السجلات');
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error;
+      toast.error(apiMsg || (err instanceof Error ? err.message : 'تعذر حفظ الهدف'));
     }
   };
 
@@ -183,15 +184,32 @@ export function TargetsPage() {
                 ))}
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {table.getRowModel().rows.map((row) => (
-                  <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    {row.getVisibleCells().map((cell) => (
-                      <td key={cell.id} className="px-4 py-2.5 text-xs">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </td>
-                    ))}
+                {table.getRowModel().rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={columns.length} className="px-4 py-10 text-center text-xs text-slate-500">
+                      لا توجد أهداف مطابقة لخيارات البحث الحالية.
+                      {(search || status !== 'all') ? (
+                        <button
+                          type="button"
+                          onClick={() => { setSearch(''); setStatus('all'); setPage(1); }}
+                          className="ms-2 font-bold text-amber-600 hover:underline cursor-pointer"
+                        >
+                          مسح الفلاتر
+                        </button>
+                      ) : null}
+                    </td>
                   </tr>
-                ))}
+                ) : (
+                  table.getRowModel().rows.map((row) => (
+                    <tr key={row.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      {row.getVisibleCells().map((cell) => (
+                        <td key={cell.id} className="px-4 py-2.5 text-xs">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </td>
+                      ))}
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -229,6 +247,7 @@ export function TargetsPage() {
           <div>
             <label className="mb-1 block text-xs font-bold">الرمز / الكنية</label>
             <Input {...register('code')} />
+            {errors.code ? <p className="text-xs text-rose-600">{errors.code.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold">الحالة</label>
@@ -246,10 +265,12 @@ export function TargetsPage() {
           <div>
             <label className="mb-1 block text-xs font-bold">خط الطول (lng)</label>
             <Input type="number" step="0.0001" dir="ltr" {...register('longitude')} />
+            {errors.longitude ? <p className="text-xs text-rose-600">{errors.longitude.message}</p> : null}
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold">خط العرض (lat)</label>
             <Input type="number" step="0.0001" dir="ltr" {...register('latitude')} />
+            {errors.latitude ? <p className="text-xs text-rose-600">{errors.latitude.message}</p> : null}
           </div>
           <div className="sm:col-span-2 flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setOpenAdd(false)}>

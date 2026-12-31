@@ -62,6 +62,7 @@ export function TargetDetailPage() {
         <div className="grid gap-4 p-4 lg:grid-cols-5">
           <div className="h-80 overflow-hidden rounded-lg border border-slate-300 lg:col-span-3 dark:border-slate-700">
             <MapContainer
+              key={target.person_id}
               center={[target.geom_lat, target.geom_lng]}
               zoom={11}
               className="h-full w-full"

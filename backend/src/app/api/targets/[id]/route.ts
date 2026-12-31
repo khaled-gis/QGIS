@@ -53,9 +53,15 @@ export async function PATCH(
       return fail('تعديل الهدف يتطلب ربط قاعدة بيانات MongoDB (MONGODB_URI)', 503);
     }
 
+    const hasLng = parsed.data.longitude !== undefined;
+    const hasLat = parsed.data.latitude !== undefined;
+    if (hasLng !== hasLat) {
+      return fail('يجب إرسال خط الطول وخط العرض معاً عند تعديل الإحداثيات', 400);
+    }
+
     await connectDB();
     const updateDoc: Record<string, unknown> = { ...parsed.data };
-    if (parsed.data.longitude !== undefined && parsed.data.latitude !== undefined) {
+    if (hasLng && hasLat) {
       updateDoc.geom_lng = parsed.data.longitude;
       updateDoc.geom_lat = parsed.data.latitude;
       updateDoc.location = { type: 'Point', coordinates: [parsed.data.longitude, parsed.data.latitude] };

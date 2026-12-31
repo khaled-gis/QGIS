@@ -7,6 +7,7 @@ import { attachSessionCookie, signSessionToken } from '@/helpers/auth';
 import {
   checkLoginRateLimit,
   clearLoginRateLimit,
+  MAX_IP_ATTEMPTS,
   recordFailedLogin,
 } from '@/helpers/rateLimit';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
@@ -23,11 +24,11 @@ function safeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(hashA, hashB);
 }
 
-function getClientKey(req: NextRequest, identifier: string): string {
-  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+function getClientIp(req: NextRequest): string {
+  const vercelIp = req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim();
   const realIp = req.headers.get('x-real-ip')?.trim();
-  const ip = forwarded || realIp || 'local';
-  return `${ip}::${identifier.toLowerCase()}`;
+  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return vercelIp || realIp || forwarded || 'local';
 }
 
 export async function POST(req: NextRequest) {
@@ -39,16 +40,20 @@ export async function POST(req: NextRequest) {
 
     const identifier = (parsed.data.username || parsed.data.email || '').trim();
     const password = parsed.data.password;
-    const rateKey = getClientKey(req, identifier);
+    const ip = getClientIp(req);
+    const ipKey = `ip::${ip}`;
+    const rateKey = `${ip}::${identifier.toLowerCase()}`;
 
-    const limit = checkLoginRateLimit(rateKey);
-    if (!limit.allowed) {
+    const ipLimit = checkLoginRateLimit(ipKey, MAX_IP_ATTEMPTS);
+    const userLimit = checkLoginRateLimit(rateKey);
+    const blocked = !ipLimit.allowed ? ipLimit : !userLimit.allowed ? userLimit : null;
+    if (blocked) {
       const res = fail(
-        `تم تجاوز عدد محاولات الدخول المسموح بها. أعد المحاولة بعد ${limit.retryAfterSeconds} ثانية`,
+        `تم تجاوز عدد محاولات الدخول المسموح بها. أعد المحاولة بعد ${blocked.retryAfterSeconds} ثانية`,
         429,
-        { retryAfterSeconds: limit.retryAfterSeconds },
+        { retryAfterSeconds: blocked.retryAfterSeconds },
       );
-      res.headers.set('Retry-After', String(limit.retryAfterSeconds));
+      res.headers.set('Retry-After', String(blocked.retryAfterSeconds));
       return res;
     }
 
@@ -75,6 +80,7 @@ export async function POST(req: NextRequest) {
       }
 
       recordFailedLogin(rateKey);
+      recordFailedLogin(ipKey);
       return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
     }
 
@@ -85,12 +91,14 @@ export async function POST(req: NextRequest) {
     });
     if (!doc) {
       recordFailedLogin(rateKey);
+      recordFailedLogin(ipKey);
       return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
     }
 
     const valid = await bcrypt.compare(password, doc.passwordHash);
     if (!valid) {
       recordFailedLogin(rateKey);
+      recordFailedLogin(ipKey);
       return fail('اسم المستخدم أو كلمة المرور غير صحيحة', 401);
     }
 

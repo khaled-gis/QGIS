@@ -134,6 +134,20 @@ function toLatLngLines(geometry: TrackRecord['geometry']): Array<Array<[number, 
   return geometry.coordinates.map((line) => line.map(([lng, lat]) => [lat, lng]));
 }
 
+function splitParticipants(summary?: string | null): Set<string> {
+  if (!summary) return new Set();
+  return new Set(
+    summary
+      .split(/[،,]/)
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+}
+
+function isSameEvent(a: EventRecord, b: EventRecord): boolean {
+  return a.event_id === b.event_id && a.event_date === b.event_date && a.fid === b.fid;
+}
+
 function polygonCenter(geom: { type: string; coordinates: unknown }): [number, number] | null {
   try {
     const ring =
@@ -202,6 +216,7 @@ export function InteractiveMapPage() {
   const { user, logout } = useAuth();
   const mapRef = useRef<L.Map | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
   const [zoom, setZoom] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -255,6 +270,18 @@ export function InteractiveMapPage() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [searchOpen, menuOpen, filterOpen, layersOpen, selected, timelineOpen]);
+
+  // Close search dropdown when clicking outside the search capsule
+  useEffect(() => {
+    if (!searchOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    return () => document.removeEventListener('mousedown', onPointerDown);
+  }, [searchOpen]);
 
   // Dynamic dropdown options extracted from real data
   const options = useMemo(() => {
@@ -346,17 +373,32 @@ export function InteractiveMapPage() {
     return list;
   }, [data, presetShowsTargets, ui.showTargets, focusedPerson, filterTargetName, filterStatus, filterCell, filterNationality, filterDistrict, filterYear, filterMonth, dateFrom, dateTo, matchDate]);
 
+  // Precompute exact participant tokens per event (avoids substring false matches like "سمر" in "أبو سمر")
+  const eventParticipants = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const e of data?.events ?? []) {
+      map.set(`${e.event_id}-${e.event_date}-${e.fid ?? ''}`, splitParticipants(e.participants_summary));
+    }
+    return map;
+  }, [data]);
+
+  const eventHasPerson = useCallback(
+    (e: EventRecord, code: string) =>
+      eventParticipants.get(`${e.event_id}-${e.event_date}-${e.fid ?? ''}`)?.has(code.trim()) ?? false,
+    [eventParticipants],
+  );
+
   const visibleEvents = useMemo(() => {
     if (!data || !presetShowsEvents || !ui.showEvents) return [];
     let list = data.events;
     if (preset === 'receipts_only') list = list.filter((e) => e.event_type === 'استلام');
     if (preset === 'meetings_only') list = list.filter((e) => e.event_type === 'لقاء');
-    if (focusedPerson) list = list.filter((e) => (e.participants_summary || '').includes(focusedPerson.code));
-    if (filterTargetName !== 'all') list = list.filter((e) => (e.participants_summary || '').includes(filterTargetName));
+    if (focusedPerson) list = list.filter((e) => eventHasPerson(e, focusedPerson.code));
+    if (filterTargetName !== 'all') list = list.filter((e) => eventHasPerson(e, filterTargetName));
     if (filterDistrict !== 'all') list = list.filter((e) => e.district === filterDistrict);
     list = list.filter((e) => matchDate(e.event_date));
     return list;
-  }, [data, presetShowsEvents, ui.showEvents, preset, focusedPerson, filterTargetName, filterDistrict, matchDate]);
+  }, [data, presetShowsEvents, ui.showEvents, preset, focusedPerson, filterTargetName, filterDistrict, matchDate, eventHasPerson]);
 
   const visibleTracks = useMemo(() => {
     if (!data || !presetShowsTracks || !ui.showTracks) return [];
@@ -435,7 +477,7 @@ export function InteractiveMapPage() {
     if (ui.showEventLabels) {
       for (const e of visibleEvents) {
         const isReceipt = e.event_type === 'استلام';
-        const isSel = selected?.kind === 'event' && selected.item.event_id === e.event_id;
+        const isSel = selected?.kind === 'event' && isSameEvent(selected.item, e);
         items.push({
           id: `ev-${e.event_id}-${e.fid ?? ''}`,
           lat: e.geom_lat,
@@ -527,8 +569,10 @@ export function InteractiveMapPage() {
 
   const selectedPersonEvents = useMemo(() => {
     if (!selected || selected.kind !== 'target' || !data) return [];
-    return data.events.filter((e) => (e.participants_summary || '').includes(selected.item.code)).sort((a, b) => (b.event_date || '').localeCompare(a.event_date || ''));
-  }, [selected, data]);
+    return data.events
+      .filter((e) => eventHasPerson(e, selected.item.code))
+      .sort((a, b) => (b.event_date || '').localeCompare(a.event_date || ''));
+  }, [selected, data, eventHasPerson]);
 
   const selectedPersonTracks = useMemo(() => {
     if (!selected || selected.kind !== 'target' || !data) return [];
@@ -545,10 +589,21 @@ export function InteractiveMapPage() {
   );
 
   const handleCopyCoords = (lat: number, lng: number) => {
-    void navigator.clipboard.writeText(`${lat.toFixed(6)}, ${lng.toFixed(6)}`);
-    setCopiedCoords(true);
-    toast.success('تم نسخ الإحداثيات');
-    setTimeout(() => setCopiedCoords(false), 1800);
+    const text = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    if (!navigator.clipboard?.writeText) {
+      toast.error('تعذر النسخ التلقائي من هذا المتصفح');
+      return;
+    }
+    navigator.clipboard
+      .writeText(text)
+      .then(() => {
+        setCopiedCoords(true);
+        toast.success('تم نسخ الإحداثيات');
+        setTimeout(() => setCopiedCoords(false), 1800);
+      })
+      .catch(() => {
+        toast.error('تعذر النسخ إلى الحافظة');
+      });
   };
 
   if (isLoading) {
@@ -725,7 +780,7 @@ export function InteractiveMapPage() {
         {/* Events */}
         {visibleEvents.map((e, idx) => {
           const isRec = e.event_type === 'استلام';
-          const isSel = selected?.kind === 'event' && selected.item.event_id === e.event_id;
+          const isSel = selected?.kind === 'event' && isSameEvent(selected.item, e);
           return (
             <CircleMarker
               key={`ev-${e.event_id}-${idx}`}
@@ -759,7 +814,7 @@ export function InteractiveMapPage() {
         <div className="pointer-events-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-1 flex-wrap items-center gap-2">
             {/* Search Input Capsule */}
-            <div className="relative w-full sm:w-[310px] md:w-[335px]">
+            <div ref={searchBoxRef} className="relative w-full sm:w-[310px] md:w-[335px]">
               <div className="flex h-11 items-center gap-1.5 rounded-2xl border border-white/80 bg-white/92 px-2 shadow-[0_8px_30px_rgba(15,23,42,0.12)] backdrop-blur-xl transition-all focus-within:border-amber-400/80 focus-within:ring-2 focus-within:ring-amber-400/20 dark:border-slate-700/80 dark:bg-slate-900/92">
                 <button
                   type="button"
@@ -960,7 +1015,7 @@ export function InteractiveMapPage() {
                   <Sparkles className="h-4 w-4 text-amber-500" />
                   تصفية ذكية حسب السنة، الشهر، نوع النشاط، واسم الهدف
                 </div>
-                <button type="button" onClick={() => setFilterOpen(false)} className="rounded-full p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <button type="button" onClick={() => setFilterOpen(false)} className="rounded-full p-1 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" aria-label="إغلاق لوحة الفلاتر">
                   <X className="h-4 w-4" />
                 </button>
               </div>
@@ -1112,7 +1167,7 @@ export function InteractiveMapPage() {
                       : selected.item.driver_name || 'غير محدد'}
                 </h2>
               </div>
-              <button type="button" onClick={() => setSelected(null)} className="rounded-full bg-white/15 p-1.5 hover:bg-white/25 cursor-pointer">
+              <button type="button" onClick={() => setSelected(null)} className="rounded-full bg-white/15 p-1.5 hover:bg-white/25 cursor-pointer" aria-label="إغلاق بطاقة التفاصيل">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1412,7 +1467,7 @@ export function InteractiveMapPage() {
               className="flex-1 accent-amber-500"
             />
             <Badge tone="amber" dir="ltr">{activeTimelineLimit}</Badge>
-            <button type="button" onClick={() => { setIsPlaying(false); setTimelineOpen(false); }} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+            <button type="button" onClick={() => { setIsPlaying(false); setTimelineOpen(false); }} className="text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="إغلاق الخط الزمني">
               <X className="h-4 w-4" />
             </button>
           </motion.div>
@@ -1479,7 +1534,20 @@ export function InteractiveMapPage() {
                   {ui.theme === 'light' ? 'الوضع الداكن' : 'الوضع الفاتح'}
                 </Button>
                 {user ? (
-                  <Button variant="ghost" size="sm" className="w-full text-rose-600" onClick={async () => { await logout(); setMenuOpen(false); toast.success('تم تسجيل الخروج'); }}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-rose-600"
+                    onClick={async () => {
+                      try {
+                        await logout();
+                        setMenuOpen(false);
+                        toast.success('تم تسجيل الخروج');
+                      } catch {
+                        toast.error('تعذر تسجيل الخروج — تحقق من الاتصال');
+                      }
+                    }}
+                  >
                     <LogOut className="h-4 w-4" /> تسجيل الخروج ({user.name})
                   </Button>
                 ) : null}

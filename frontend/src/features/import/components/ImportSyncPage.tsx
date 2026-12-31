@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Database, FileSpreadsheet, Upload, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiClient } from '@/lib/axios';
@@ -57,7 +58,25 @@ function parseCsvSimple(text: string): Array<Record<string, string>> {
   });
 }
 
+function normalizeRow(row: Record<string, unknown>): Record<string, unknown> {
+  const clean: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(row)) {
+    const k = key.trim();
+    if (!k) continue;
+    if (typeof val === 'string') {
+      const trimmed = val.trim();
+      if (trimmed !== '') clean[k] = trimmed;
+    } else if (val !== undefined) {
+      clean[k] = val;
+    }
+  }
+  return clean;
+}
+
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024; // 5 MB
+
 export function ImportSyncPage() {
+  const qc = useQueryClient();
   const [entity, setEntity] = useState<EntityType>('events');
   const [rows, setRows] = useState<Array<Record<string, unknown>>>([]);
   const [fileName, setFileName] = useState('');
@@ -65,6 +84,10 @@ export function ImportSyncPage() {
   const [busy, setBusy] = useState(false);
 
   const handleFile = async (file: File) => {
+    if (file.size > MAX_IMPORT_BYTES) {
+      toast.error('حجم الملف يتجاوز الحد المسموح به (5 ميجابايت)');
+      return;
+    }
     setFileName(file.name);
     setPreview(null);
     const text = await file.text();
@@ -73,15 +96,17 @@ export function ImportSyncPage() {
       if (file.name.toLowerCase().endsWith('.json') || file.name.toLowerCase().endsWith('.geojson')) {
         const j = JSON.parse(text);
         if (Array.isArray(j)) {
-          parsed = j;
+          parsed = j.map((r) => normalizeRow(r as Record<string, unknown>));
         } else if (Array.isArray(j.features)) {
-          parsed = j.features.map((f: { properties?: Record<string, unknown>; geometry?: unknown }) => ({
-            ...(f.properties || {}),
-            geometry: f.geometry,
-          }));
+          parsed = j.features.map((f: { properties?: Record<string, unknown>; geometry?: unknown }) =>
+            normalizeRow({
+              ...(f.properties || {}),
+              geometry: f.geometry,
+            }),
+          );
         }
       } else {
-        parsed = parseCsvSimple(text);
+        parsed = parseCsvSimple(text).map(normalizeRow);
       }
       setRows(parsed);
       toast.success(`تم قراءة ${parsed.length} صف من ${file.name}`);
@@ -104,6 +129,18 @@ export function ImportSyncPage() {
       });
       if (!data.success) throw new Error(data.error);
       setPreview(data.data);
+      if (!dryRun) {
+        // Refresh cached map, tables, and analytics immediately after live commit
+        await Promise.all([
+          qc.invalidateQueries({ queryKey: ['map'] }),
+          qc.invalidateQueries({ queryKey: ['analytics'] }),
+          qc.invalidateQueries({ queryKey: ['targets'] }),
+          qc.invalidateQueries({ queryKey: ['events'] }),
+          qc.invalidateQueries({ queryKey: ['tracks'] }),
+          qc.invalidateQueries({ queryKey: ['cells'] }),
+          qc.invalidateQueries({ queryKey: ['qa-issues'] }),
+        ]);
+      }
       toast.success(
         dryRun
           ? `فحص جاهز: ${data.data.validCount} سجل صالح / ${data.data.invalidCount} غير صالح`

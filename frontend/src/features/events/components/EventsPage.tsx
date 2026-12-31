@@ -87,19 +87,36 @@ export function EventsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {(data?.items ?? []).map((e, i) => (
-                  <tr key={`${e.event_id}-${i}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                    <td className="px-4 py-2.5 font-mono">{e.event_id}</td>
-                    <td className="px-4 py-2.5 font-bold">{e.event_title}</td>
-                    <td className="px-4 py-2.5">
-                      <Badge tone={e.event_type === 'استلام' ? 'amber' : 'purple'}>{e.event_type}</Badge>
+                {(data?.items ?? []).length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
+                      لا توجد أحداث مطابقة للبحث أو النطاق الزمني الحالي.
+                      {(search || type !== 'all' || dateFrom || dateTo) ? (
+                        <button
+                          type="button"
+                          onClick={() => { setSearch(''); setType('all'); setDateFrom(''); setDateTo(''); setPage(1); }}
+                          className="ms-2 font-bold text-amber-600 hover:underline cursor-pointer"
+                        >
+                          مسح الفلاتر
+                        </button>
+                      ) : null}
                     </td>
-                    <td className="px-4 py-2.5 font-mono" dir="ltr">{e.event_date}</td>
-                    <td className="px-4 py-2.5">{e.district || '—'} / {e.village || '—'}</td>
-                    <td className="px-4 py-2.5">{e.linked_persons_count}</td>
-                    <td className="px-4 py-2.5">{e.location_accuracy || '—'}</td>
                   </tr>
-                ))}
+                ) : (
+                  (data?.items ?? []).map((e, i) => (
+                    <tr key={`${e.event_id}-${i}`} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <td className="px-4 py-2.5 font-mono">{e.event_id}</td>
+                      <td className="px-4 py-2.5 font-bold">{e.event_title}</td>
+                      <td className="px-4 py-2.5">
+                        <Badge tone={e.event_type === 'استلام' ? 'amber' : 'purple'}>{e.event_type}</Badge>
+                      </td>
+                      <td className="px-4 py-2.5 font-mono" dir="ltr">{e.event_date}</td>
+                      <td className="px-4 py-2.5">{e.district || '—'} / {e.village || '—'}</td>
+                      <td className="px-4 py-2.5">{e.linked_persons_count}</td>
+                      <td className="px-4 py-2.5">{e.location_accuracy || '—'}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

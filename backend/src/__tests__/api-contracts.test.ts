@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { simplifyLine } from '@/helpers/geometry';
+import { sanitizeTrackGeometry, simplifyLine } from '@/helpers/geometry';
 import { paginateArray } from '@/helpers/pagination';
 import {
   checkLoginRateLimit,
   clearLoginRateLimit,
+  MAX_IP_ATTEMPTS,
   recordFailedLogin,
 } from '@/helpers/rateLimit';
-import { createEventSchema, createTargetSchema, loginSchema } from '@/validators/schemas';
+import {
+  createEventSchema,
+  createTargetSchema,
+  createTrackSchema,
+  loginSchema,
+} from '@/validators/schemas';
 
 describe('backend helpers and validators', () => {
   it('enforces sliding-window login rate limiting', () => {
@@ -66,5 +72,39 @@ describe('backend helpers and validators', () => {
         geom_lat: 36.2,
       }).success,
     ).toBe(true);
+    expect(
+      createTrackSchema.safeParse({
+        track_id: 999,
+        track_name: 'مسار تجريبي',
+        track_date: '2026-12-30',
+        geometry: { type: 'LineString', coordinates: ['bad'] },
+      }).success,
+    ).toBe(false);
+    expect(
+      createTrackSchema.safeParse({
+        track_id: 999,
+        track_name: 'مسار تجريبي',
+        track_date: '2026-12-30',
+        geometry: { type: 'MultiLineString', coordinates: [[[36.68728, 36.31534]]] },
+      }).success,
+    ).toBe(true);
+  });
+
+  it('sanitizes degenerate single-vertex tracks for MongoDB 2dsphere', () => {
+    const fixed = sanitizeTrackGeometry({
+      type: 'MultiLineString',
+      coordinates: [[[36.68728, 36.31534]]],
+    });
+    expect(fixed.type).toBe('MultiLineString');
+    const line = (fixed.coordinates as number[][][])[0];
+    expect(line.length).toBe(2);
+    expect(line[0][0]).not.toBe(line[1][0]);
+
+    // Also verifies custom per-IP rate limit threshold
+    const ipKey = 'ip::test-spray';
+    clearLoginRateLimit(ipKey);
+    for (let i = 0; i < MAX_IP_ATTEMPTS; i++) recordFailedLogin(ipKey);
+    expect(checkLoginRateLimit(ipKey, MAX_IP_ATTEMPTS).allowed).toBe(false);
+    clearLoginRateLimit(ipKey);
   });
 });

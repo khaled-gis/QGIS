@@ -19,6 +19,7 @@ function buildHeaders(origin: string | null, isAuthPath: boolean): Headers {
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
   if (isAuthPath) {
     headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
     headers.set('Pragma', 'no-cache');
@@ -37,6 +38,17 @@ export function middleware(req: NextRequest) {
 
   if (req.method === 'OPTIONS') {
     return new NextResponse(null, { status: 204, headers });
+  }
+
+  // CSRF Origin check: reject browser state-changing requests from disallowed origins
+  if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) && origin) {
+    const allowed = getAllowedOrigins();
+    if (!allowed.includes(origin)) {
+      return NextResponse.json(
+        { success: false, error: 'مصدر الطلب (Origin) غير مصرّح به' },
+        { status: 403, headers },
+      );
+    }
   }
 
   const res = NextResponse.next();

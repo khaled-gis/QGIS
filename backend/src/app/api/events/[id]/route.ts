@@ -28,10 +28,16 @@ export async function PATCH(
       return fail('تعديل الأحداث يتطلب ربط قاعدة بيانات MongoDB (MONGODB_URI)', 503);
     }
 
+    const hasLng = parsed.data.geom_lng !== undefined;
+    const hasLat = parsed.data.geom_lat !== undefined;
+    if (hasLng !== hasLat) {
+      return fail('يجب إرسال geom_lng و geom_lat معاً عند تعديل الإحداثيات', 400);
+    }
+
     await connectDB();
     const updateDoc: Record<string, unknown> = { ...parsed.data };
     if (parsed.data.event_date) updateDoc.event_month = parsed.data.event_date.slice(0, 7);
-    if (parsed.data.geom_lng !== undefined && parsed.data.geom_lat !== undefined) {
+    if (hasLng && hasLat) {
       updateDoc.location = { type: 'Point', coordinates: [parsed.data.geom_lng, parsed.data.geom_lat] };
     }
     const updated = await EventModel.findOneAndUpdate(

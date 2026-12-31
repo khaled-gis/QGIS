@@ -173,82 +173,89 @@ export function LoginPage() {
             </AnimatePresence>
 
             <div>
-              <label htmlFor="login-username" className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-300">
+              <label htmlFor="login-username" className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-200">
                 <User className="h-3.5 w-3.5 text-amber-400" />
                 اسم المستخدم
               </label>
               <Input
                 id="login-username"
                 type="text"
-                dir="ltr"
+                dir="auto"
                 autoComplete="username"
                 placeholder="أدخل اسم المستخدم"
-                className="h-11 rounded-xl border-white/10 bg-slate-950/75 text-white placeholder:text-slate-500 focus:border-amber-400 focus:ring-amber-400/25"
+                aria-invalid={Boolean(errors.username)}
+                aria-describedby={errors.username ? 'login-username-error' : undefined}
+                className="h-11 rounded-xl border-white/15 bg-slate-950/80 text-white placeholder:text-slate-400 focus:border-amber-400 focus:ring-amber-400/25"
                 {...register('username')}
               />
               {errors.username ? (
-                <p className="mt-1 text-xs text-rose-400">{errors.username.message}</p>
+                <p id="login-username-error" role="alert" className="mt-1 text-xs text-rose-400">
+                  {errors.username.message}
+                </p>
               ) : null}
             </div>
 
             <div>
-              <label htmlFor="login-password" className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-300">
+              <label htmlFor="login-password" className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-slate-200">
                 <Lock className="h-3.5 w-3.5 text-amber-400" />
                 كلمة المرور
               </label>
-              <div className="relative">
+              <div className="relative" dir="ltr">
                 <Input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
                   dir="ltr"
                   autoComplete="current-password"
                   placeholder="••••••••••"
-                  className="h-11 rounded-xl border-white/10 bg-slate-950/75 pe-11 text-white placeholder:text-slate-500 focus:border-amber-400 focus:ring-amber-400/25"
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? 'login-password-error' : undefined}
+                  className="h-11 rounded-xl border-white/15 bg-slate-950/80 pe-12 ps-3.5 text-white placeholder:text-slate-400 focus:border-amber-400 focus:ring-amber-400/25"
                   {...register('password')}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((p) => !p)}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-amber-300 cursor-pointer"
-                  aria-label="إظهار أو إخفاء كلمة المرور"
+                  aria-pressed={showPassword}
+                  aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                  className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-amber-300 cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {errors.password ? (
-                <p className="mt-1 text-xs text-rose-400">{errors.password.message}</p>
+                <p id="login-password-error" role="alert" className="mt-1 text-xs text-rose-400">
+                  {errors.password.message}
+                </p>
               ) : null}
             </div>
 
-            <motion.div whileHover={{ scale: 1.01 }} whileTap={{ scale: 0.99 }}>
-              <Button
-                type="submit"
-                size="lg"
-                disabled={isLoggingIn}
-                className="mt-1 h-12 w-full rounded-xl bg-gradient-to-l from-amber-400 via-amber-500 to-orange-500 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/25 transition-all hover:brightness-110"
-              >
-                {isLoggingIn ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    جاري التحقق وتأمين الجلسة...
-                  </>
-                ) : (
-                  'فتح الخرائط التفاعلية'
-                )}
-              </Button>
-            </motion.div>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={isLoggingIn}
+              className="mt-1 h-12 w-full rounded-xl bg-gradient-to-l from-amber-400 via-amber-500 to-orange-500 text-sm font-extrabold text-slate-950 shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.01] hover:brightness-110 active:scale-[0.99]"
+            >
+              {isLoggingIn ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  جاري التحقق وتأمين الجلسة...
+                </>
+              ) : (
+                'فتح الخرائط التفاعلية'
+              )}
+            </Button>
 
-            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-2 text-[10.5px] text-slate-500">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 pt-2 text-[11px] text-slate-400">
               <span className="inline-flex items-center gap-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                 HttpOnly Cookie مشفّرة
               </span>
               <span className="inline-flex items-center gap-1">
-                <Lock className="h-3 w-3 text-sky-500" />
+                <Lock className="h-3 w-3 text-sky-400" />
                 حماية ضد التخمين (5 محاولات / 10 د)
               </span>
             </div>
-            <div className="border-t border-white/5 pt-3 text-center text-[10.5px] font-medium text-slate-500">
+            <div className="border-t border-white/10 pt-3 text-center text-[11px] font-medium text-slate-400">
               © 2026 خالد نظم المعلومات الجغرافية (GIS)
             </div>
           </form>

@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { connectDB } from '@/configs/db';
 import { getDataSource } from '@/configs/env';
 import { requireRole } from '@/helpers/auth';
+import { sanitizeTrackGeometry } from '@/helpers/geometry';
 import { fail, ok, safeServerError, validationError } from '@/helpers/response';
+import type { GeoJsonLineString, GeoJsonMultiLineString } from '@/types/gis';
 import { readJsonBody } from '@/helpers/request';
 import { EventModel } from '@/models/Event';
 import { TargetModel } from '@/models/Target';
@@ -130,6 +132,9 @@ export async function POST(req: NextRequest) {
           update: {
             $set: {
               ...d,
+              geometry: sanitizeTrackGeometry(
+                d.geometry as GeoJsonLineString | GeoJsonMultiLineString,
+              ),
               track_month: String(d.track_date).slice(0, 7),
             },
           },

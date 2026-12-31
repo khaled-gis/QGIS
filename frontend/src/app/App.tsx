@@ -5,7 +5,6 @@ import { Toaster } from 'sonner';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { ErrorBoundary } from '@/components/layout/ErrorBoundary';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
-import { Skeleton } from '@/components/ui/primitives';
 import { setUnauthorizedHandler } from '@/lib/axios';
 import { queryClient } from '@/lib/queryClient';
 
@@ -61,8 +60,9 @@ function AppRoutes() {
   return (
     <Suspense
       fallback={
-        <div className="p-6">
-          <Skeleton className="h-dvh w-full" />
+        <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-[#070d19] text-white">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
+          <p className="text-xs font-bold text-slate-300">خالد نظم المعلومات الجغرافية (GIS)...</p>
         </div>
       }
     >
